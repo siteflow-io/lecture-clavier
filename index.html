@@ -373,7 +373,7 @@ body:not(.mz) #mzBar{display:none!important}
 <p>Le nom de la note que tu as jouée s'affiche en rouge, avec une phrase qui dit l'écart : combien de crans trop haut ou trop bas, ou la bonne note à la mauvaise octave. Après deux fautes, la bonne touche s'allume en orange sur le clavier.</p>
 <h3>Tes statistiques</h3>
 <p>Tout est enregistré dans ce navigateur, sur cet ordinateur : temps et fautes par note dans les exercices, par mesure dans chaque morceau. L'option « Insister sur mes notes lentes » fait revenir plus souvent tes notes lentes.</p>
-<p class="small" id="version">Version du 22/12/2026, 14 h 55.</p>
+<p class="small" id="version">Version du 22/12/2026, 16 h 10.</p>
 <div class="row" style="margin-top:12px"><span style="flex:1"></span><button id="helpClose" title="Ferme l'aide et revient à ce que tu faisais.">Fermer</button></div>
 </div></div>
 
@@ -1832,7 +1832,7 @@ weakList(){const st=this.st;if(!st)return[];return Object.keys(st.stats).map(k=>
 work(ms){this.st.de=ms+1;this.st.a=ms+1;this.saveSt();this.renderControls();this.restart()},
 async add(file){$('mzMsg').textContent='';let o;try{o=JSON.parse(await file.text())}catch(e){o=null}
 if(!o||o.v!==1||!o.titre||!Array.isArray(o.notes)||!o.svg||!Array.isArray(o.parties)){$('mzMsg').textContent='Ce fichier n\'est pas un morceau qui a été préparé pour cette page.';return}
-o.id='ajout-'+slug(o.titre+'-'+o.compositeur);try{await IDB.put(o)}catch(e){$('mzMsg').textContent='Impossible d\'enregistrer ce morceau dans ce navigateur.';return}
+o.id='ajout-'+slug(o.titre+'-'+o.compositeur);if(window.TON)TON.cache={};try{await IDB.put(o)}catch(e){$('mzMsg').textContent='Impossible d\'enregistrer ce morceau dans ce navigateur.';return}
 // un fichier qui propose sa registration la remet en place quand on l'ajoute (ou le réajoute)
 if(o.registration){try{const k=LSM+o.id,st=JSON.parse(localStorage.getItem(k)||'null');if(st&&st.reg){delete st.reg;lsPut(k,JSON.stringify(st));JRN.add('jeux',{quoi:'registration du fichier remise',morceau:o.titre})}}catch(e){}}
 if(BC)BC.postMessage('morceaux');await this.refreshList();this.open(o.id)}};
@@ -1893,7 +1893,7 @@ $('mzNoms').addEventListener('click',()=>{cfg.noms=!cfg.noms;save();syncUI()});$
 window.TON={cache:{},
  t(p,st){const t=st?(st.ton|0):0;return p&&p.tons&&t&&p.tons[t]!==undefined?t:0},
  base(){return MZ.list.find(x=>x.id===MZ.id)},
- async copie(p,t){const k=p.id+'@'+t;if(this.cache[k])return this.cache[k];try{const r=await fetch('morceaux/'+k+'.json');if(!r.ok)throw new Error(r.status);const j=await r.json();
+ async copie(p,t){const k=p.id+'@'+t;if(this.cache[k])return this.cache[k];const L=p.tonsData&&p.tonsData[t];if(L){const c=Object.assign({},p,{svg:L.svg,svgP:null,aP:0,notes:L.notes,tonT:t,loin:0});this.cache[k]=c;return c}try{const r=await fetch('morceaux/'+k+'.json');if(!r.ok)throw new Error(r.status);const j=await r.json();
    const c=Object.assign({},p,{svg:j.svg,svgP:null,aP:0,notes:j.notes,tonT:t,loin:0});this.cache[k]=c;return c}catch(e){return null}},
  ui(){const g=$('mzTonG');if(!g)return;const p=this.base(),ok=!!(p&&p.tons&&MZ.st);g.hidden=!ok;if(!ok)return;const t=this.t(p,MZ.st);
   $('mzTonNom').textContent=p.tons[t]+(t?' ('+(t>0?'+':'–')+Math.abs(t)+')':'');
