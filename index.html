@@ -373,7 +373,7 @@ body:not(.mz) #mzBar{display:none!important}
 <p>Le nom de la note que tu as jouée s'affiche en rouge, avec une phrase qui dit l'écart : combien de crans trop haut ou trop bas, ou la bonne note à la mauvaise octave. Après deux fautes, la bonne touche s'allume en orange sur le clavier.</p>
 <h3>Tes statistiques</h3>
 <p>Tout est enregistré dans ce navigateur, sur cet ordinateur : temps et fautes par note dans les exercices, par mesure dans chaque morceau. L'option « Insister sur mes notes lentes » fait revenir plus souvent tes notes lentes.</p>
-<p class="small" id="version">Version du 24/12/2026, 13 h 31.</p>
+<p class="small" id="version">Version du 24/12/2026, 14 h 04.</p>
 <div class="row" style="margin-top:12px"><span style="flex:1"></span><button id="helpClose" title="Ferme l'aide et revient à ce que tu faisais.">Fermer</button></div>
 </div></div>
 
@@ -973,7 +973,10 @@ this.sp=space;this.nhb={};svg.querySelectorAll('g.nh[data-n]').forEach(g=>{const
 this.kids=[...svg.children].filter(k=>k.tagName!=='style').map(k=>{let q=null;try{q=bboxIn(svg,k,c)}catch(e){}return{el:k,y:q?q.y:-Infinity,y2:q?q.y2:Infinity,x:q?q.x:Infinity,x2:q?q.x2:-Infinity}})},
 // pages : autant de lignes entières qu'en tient l'écran, moins la bande des boutons en bas ; chaque page commence par la ligne qui suit
 // la dernière ligne de la page d'avant (rien de répété, rien de sauté)
-blocks(){const A=$('pupA'),pw=A.clientWidth||1,ph=A.clientHeight||1,res=($('pupBar').offsetHeight||34)+12,cap=this.V.w*Math.max(ph/2,ph-res)/pw,S=this.S,B=[];let i=0;
+// la bande du mode Messe, en haut du pupitre (0 sans elle) : les pages sont coupées comme si elle n'était pas là, donc les mêmes qu'en répétition,
+// puis réduites juste assez pour tenir dessous (24/12 : le Credo passait de 7 pages à 12, une seule ligne par page)
+bandeH(){const b=document.getElementById('msBand');return b&&b.parentNode===$('pup')?b.offsetHeight:0},
+blocks(){const A=$('pupA'),pw=A.clientWidth||1,ph=A.clientHeight||1,res=($('pupBar').offsetHeight||34)+12,phc=ph+this.bandeH(),cap=this.V.w*Math.max(phc/2,phc-res)/pw,S=this.S,B=[];let i=0;
 while(i<S.length){let j=i;while(j+1<S.length&&S[j+1].cutBot-S[i].cutTop<=cap)j++;B.push({a:i,b:j,y0:S[i].cutTop,y1:S[j].cutBot,mes:S[i].mes});i=j+1}this.B=B},
 iOf(m){const B=this.B;let c=0;B.forEach((b,i)=>{if(b.mes<=m)c=i});return c},
 // les pages, préparées une fois à la taille de l'écran : chacune ne contient que ce qui s'y voit, et un cache blanc sous sa dernière ligne.
@@ -1014,20 +1017,23 @@ this.pgs.forEach((p,k)=>{const B=this.B[k];if(B){this.doigts(p,B.y0,B.cy);this.n
 toucheNoteJ(j){const M=MZ,L=M.st.pupNoms=(M.st.pupNoms||[]).filter(x=>M.data.notes[x]);const i=L.indexOf(j);if(i<0)L.push(j);else L.splice(i,1);M.saveSt();this.pgs.forEach((p,k)=>{const B=this.B[k];if(B)this.nomsP(p,B.y0,B.cy)})},
 barreFerme(){const P=$('pupDoigt');if(P&&!P.hidden){P.hidden=true;return true}return false},
 pages(){const A=$('pupA'),T=this.tpl;A.querySelectorAll('svg.pg').forEach(x=>x.remove());this.pgs=[];this.cur=null;this.cover=null;if(!T||!this.kids||!this.V)return;
-const NS='http://www.w3.org/2000/svg',pw=A.clientWidth||1,ph=A.clientHeight||1,H=this.V.w*ph/pw,k=pw/this.V.w*(window.devicePixelRatio||1),st=T.querySelector('style'),S=this.S;
+const NS='http://www.w3.org/2000/svg',pw=A.clientWidth||1,ph=A.clientHeight||1,H=this.V.w*ph/pw,st=T.querySelector('style'),S=this.S;
+// sous la bande du mode Messe : une seule réduction pour toutes les pages, juste ce qu'il faut pour la plus haute (1 sans la bande)
+const bh=this.bandeH();let f=1;if(bh){const res=($('pupBar').offsetHeight||34)+12,lim=Math.max(ph/2,ph-res),limc=Math.max((ph+bh)/2,ph+bh-res);let m=0;this.B.forEach(b=>{m=Math.max(m,(b.y1-b.y0)*pw/this.V.w)});f=Math.min(limc/lim,Math.max(1,m/lim))}
+this.f=f;const k=pw/(this.V.w*f)*(window.devicePixelRatio||1);
 this.pgs=this.B.map(b=>{const lb=S[b.b],cy=b.b<S.length-1?Math.max(b.y0+Math.floor((b.y1-b.y0)*k+1e-6)/k,b.y1-(lb.padBot||0)):b.y1;b.cy=cy;
 // une ligne trop large pour la page (gravure qui déborde à droite) : cette page-là est réduite juste assez pour la montrer en entier
-let xm=this.V.x+this.V.w;for(const q of this.kids)if(q.y2>b.y0&&q.y<cy&&isFinite(q.x2)&&q.x2+1>xm)xm=q.x2+1;const W=xm-this.V.x,Hp=H*W/this.V.w;
-const sv=document.createElementNS(NS,'svg');sv.setAttribute('class','pg');sv.setAttribute('viewBox',this.V.x+' '+b.y0+' '+W+' '+Hp);sv.setAttribute('preserveAspectRatio','xMidYMin meet');sv.style.height=ph+'px';sv.style.display='none';
+let xm=this.V.x+this.V.w;for(const q of this.kids)if(q.y2>b.y0&&q.y<cy&&isFinite(q.x2)&&q.x2+1>xm)xm=q.x2+1;const W0=xm-this.V.x,W=Math.max(W0,this.V.w*f),x0=this.V.x-(W-W0)/2,Hp=H*W/this.V.w;
+const sv=document.createElementNS(NS,'svg');sv.setAttribute('class','pg');sv.setAttribute('viewBox',x0+' '+b.y0+' '+W+' '+Hp);sv.setAttribute('preserveAspectRatio','xMidYMin meet');sv.style.height=ph+'px';sv.style.display='none';
 if(st)sv.appendChild(st.cloneNode(true));for(const q of this.kids)if(q.y2>b.y0&&q.y<cy)sv.appendChild(q.el.cloneNode(true));this.mainVue(sv);this.doigts(sv,b.y0,cy);this.nomsP(sv,b.y0,cy);ANN.drawPup(sv,b.y0,cy);
-const cv=document.createElementNS(NS,'rect');cv.setAttribute('class','pcv');cv.setAttribute('fill','#ffffff');cv.setAttribute('x',this.V.x-10);cv.setAttribute('width',W+20);cv.setAttribute('y',cy);cv.setAttribute('height',Hp+10);sv.appendChild(cv);A.appendChild(sv);return sv})},
+const cv=document.createElementNS(NS,'rect');cv.setAttribute('class','pcv');cv.setAttribute('fill','#ffffff');cv.setAttribute('x',x0-10);cv.setAttribute('width',W+20);cv.setAttribute('y',cy);cv.setAttribute('height',Hp+10);sv.appendChild(cv);A.appendChild(sv);return sv})},
 // montre la page i, d'un coup : elle passe devant (la suivante et la précédente sont déjà dessinées derrière elle) ;
 // puis, l'image d'après, on dessine ses voisines à leur tour, derrière
 show(){if(this.pdf)return this.showPdf();const B=this.B,n=B.length;if(!n||!this.pgs||!this.pgs.length)return;this.i=Math.max(0,Math.min(this.i,n-1));const A=$('pupA'),i=this.i,sv=this.pgs[i];
 const pw=A.clientWidth||1,ph=A.clientHeight||1,b=B[i],y1=b.y0,cy=b.cy;sv.style.display='';sv.style.zIndex='2';if(this.cur&&this.cur!==sv)this.cur.style.zIndex='1';this.cur=sv;this.cover=sv.querySelector('rect.pcv');
 this.anim++;this.y=y1;clearTimeout(this.nt);const tok=this.anim;requestAnimationFrame(()=>{this.nt=setTimeout(()=>{if(tok!==this.anim||!this.on)return;this.pgs.forEach((x,k)=>{if(x!==this.cur)x.style.zIndex='1';x.style.display=Math.abs(k-this.i)<=1?'':'none'})},0)});
 const pg=$('pupPg');pg.textContent=(this.i+1)+' / '+n;pg.title='Page '+(this.i+1)+' sur '+n+' (à la taille de ton écran). Elle commence à la mesure '+(b.mes+1)+'.';
-A.dataset.i=String(this.i);this.place((cy-y1)*pw/this.V.w,ph);this.keep()},
+A.dataset.i=String(this.i);this.place((cy-y1)*pw/(this.V.w*(this.f||1)),ph);this.keep()},
 // les boutons dans le blanc du bas de l'écran ; sinon en haut à droite
 place(used,ph){this.lastUsed=used;const bar=$('pupBar');bar.style.bottom='auto';bar.style.top='6px';const need=bar.offsetHeight+10;if(ph-used>=need){bar.style.top='auto';bar.style.bottom='6px'}CAM.placePanel()},
 // ta place, gardée pour ce morceau (en revenant au pupitre, ou la page rechargée)
