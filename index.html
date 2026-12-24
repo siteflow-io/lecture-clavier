@@ -373,7 +373,7 @@ body:not(.mz) #mzBar{display:none!important}
 <p>Le nom de la note que tu as jouée s'affiche en rouge, avec une phrase qui dit l'écart : combien de crans trop haut ou trop bas, ou la bonne note à la mauvaise octave. Après deux fautes, la bonne touche s'allume en orange sur le clavier.</p>
 <h3>Tes statistiques</h3>
 <p>Tout est enregistré dans ce navigateur, sur cet ordinateur : temps et fautes par note dans les exercices, par mesure dans chaque morceau. L'option « Insister sur mes notes lentes » fait revenir plus souvent tes notes lentes.</p>
-<p class="small" id="version">Version du 24/12/2026, 16 h 01.</p>
+<p class="small" id="version">Version du 24/12/2026, 16 h 12.</p>
 <div class="row" style="margin-top:12px"><span style="flex:1"></span><button id="helpClose" title="Ferme l'aide et revient à ce que tu faisais.">Fermer</button></div>
 </div></div>
 
@@ -1357,19 +1357,31 @@ tagSyl(sv){if(!sv||sv.dataset.syl)return;sv.dataset.syl='1';const tr=el=>{const 
  let ys=[];L.forEach(o=>{if(!ys.some(y=>Math.abs(y-o.p[1])<0.05))ys.push(o.p[1])});ys=ys.filter(y=>L.filter(o=>Math.abs(y-o.p[1])<0.05).length>=3).sort((a,b)=>a-b);
  L=L.filter(o=>ys.some(y=>Math.abs(y-o.p[1])<0.05));if(L.length<8)return;L.forEach(o=>{o.ln=ys.findIndex(y=>Math.abs(y-o.p[1])<0.05)});L.sort((a,b)=>a.ln-b.ln||a.p[0]-b.p[0]);
  const H=[...sv.querySelectorAll('rect')].map(r=>({r:r,p:tr(r)})).filter(o=>o.p&&+o.r.getAttribute('height')<0.2&&+o.r.getAttribute('width')<1.5&&ys.some(y=>Math.abs(y-o.p[1])<0.05));
- L.forEach((o,k)=>{o.t.setAttribute('data-syl',k);o.t.setAttribute('data-ln',o.ln);o.t.setAttribute('data-o',o.t.textContent);const n=L[k+1];if(n&&n.ln===o.ln&&H.some(h=>Math.abs(h.p[1]-o.p[1])<0.05&&h.p[0]>o.p[0]&&h.p[0]<n.p[0]))o.t.setAttribute('data-tu','1')})},
+ H.forEach(h=>{const ln=ys.findIndex(y=>Math.abs(y-h.p[1])<0.05);if(ln>=0)h.r.setAttribute('data-hy',ln)});
+ L.forEach((o,k)=>{o.t.setAttribute('data-syl',k);o.t.setAttribute('data-ln',o.ln);o.t.setAttribute('data-o',o.t.textContent);o.t.setAttribute('data-tx',o.p[0]);o.t.setAttribute('data-ty',o.p[1]);const n=L[k+1];if(n&&n.ln===o.ln&&H.some(h=>Math.abs(h.p[1]-o.p[1])<0.05&&h.p[0]>o.p[0]&&h.p[0]<n.p[0]))o.t.setAttribute('data-tu','1')})},
 // les syllabes changées par Paul, à la place des gravées : centrées sur la place de l'ancienne, en bleu ; les autres, comme gravées
-appParoles(sv){const m=this.list().find(x=>x.t==='paroles'),M=(m&&m.map)||{};sv.querySelectorAll('text[data-syl]').forEach(t=>{const k=t.getAttribute('data-syl'),o=t.getAttribute('data-o'),v=M[k],sp=t.querySelector('tspan')||t;
- if(v!==undefined&&v!==o){if(!t.dataset.w0)t.dataset.w0=this.larg(o,'100px serif',+t.getAttribute('font-size')).toFixed(3);sp.textContent=v;t.setAttribute('text-anchor','middle');t.setAttribute('x',(+t.dataset.w0/2).toFixed(3));t.setAttribute('fill','#185FA5')}
- else if(t.getAttribute('text-anchor')==='middle'){sp.textContent=o;t.setAttribute('text-anchor','start');t.removeAttribute('x');t.setAttribute('fill','currentColor')}})},
+appParoles(sv,P){const m=this.list().find(x=>x.t==='paroles'),M=P?P.map:((m&&m.map)||{}),TU=P?P.tu:((m&&m.tu)||{}),chg={},NS='http://www.w3.org/2000/svg';
+ sv.querySelectorAll('text[data-syl]').forEach(t=>{const k=t.getAttribute('data-syl'),o=t.getAttribute('data-o'),v=M[k],sp=t.querySelector('tspan')||t;if(TU[k]!==undefined)chg[t.getAttribute('data-ln')]=1;
+  if(v!==undefined&&v!==o){if(!t.dataset.w0)t.dataset.w0=this.larg(o,'100px serif',+t.getAttribute('font-size')).toFixed(3);sp.textContent=v;t.setAttribute('text-anchor','middle');t.setAttribute('x',(+t.dataset.w0/2).toFixed(3));t.setAttribute('fill',v==='·'?'#B45309':'#185FA5')}
+  else if(t.getAttribute('text-anchor')==='middle'){sp.textContent=o;t.setAttribute('text-anchor','start');t.removeAttribute('x');t.setAttribute('fill','currentColor')}});
+ sv.querySelectorAll('rect[data-hy]').forEach(r=>{r.parentNode.style.display=chg[r.getAttribute('data-hy')]?'none':''});sv.querySelectorAll('g.parhy').forEach(g=>g.remove());
+ let h='';Object.keys(chg).forEach(ln=>{const T=[...sv.querySelectorAll('text[data-ln="'+ln+'"]')].sort((a,b)=>a.getAttribute('data-syl')-b.getAttribute('data-syl'));
+  const ctr=(t,w)=>+t.getAttribute('data-tx')+(t.getAttribute('text-anchor')==='middle'?+t.getAttribute('x'):w/2);
+  for(let i=0;i+1<T.length;i++){const A=T[i],B2=T[i+1],ta=A.textContent,tb=B2.textContent;if(!TU[A.getAttribute('data-syl')]||!ta||!tb||ta==='·'||tb==='·')continue;const fs=+A.getAttribute('font-size'),wa=this.larg(ta,'100px serif',fs),wb=this.larg(tb,'100px serif',fs),ea=ctr(A,wa)+wa/2,sb=ctr(B2,wb)-wb/2;
+   if(sb-ea<0.25*fs)continue;const w=Math.min(0.66,(sb-ea)*0.6),x=(ea+sb)/2-w/2,y=+A.getAttribute('data-ty')-0.55;h+='<rect x="'+x.toFixed(3)+'" y="'+y.toFixed(3)+'" width="'+w.toFixed(3)+'" height="0.13" fill="#185FA5"/>'}});
+ if(h){const g=document.createElementNS(NS,'g');g.setAttribute('class','parhy');g.innerHTML=h;const cv=sv.querySelector('rect.pcv');if(cv)sv.insertBefore(g,cv);else sv.appendChild(g)}},
 // une ligne de paroles de la partition de l'écran : ses syllabes dans l'ordre, telles que gravées (o) et telles qu'affichées (v)
-ligne(ln){const m=this.list().find(x=>x.t==='paroles'),M=(m&&m.map)||{};return[...MZ.svg.querySelectorAll('text[data-ln="'+ln+'"]')].map(t=>({k:+t.getAttribute('data-syl'),o:t.getAttribute('data-o'),tu:t.getAttribute('data-tu')==='1'})).sort((a,b)=>a.k-b.k).map(x=>Object.assign(x,{v:M[x.k]!==undefined?M[x.k]:x.o}))},
+ligne(ln){const m=this.list().find(x=>x.t==='paroles'),M=(m&&m.map)||{},TU=(m&&m.tu)||{};return[...MZ.svg.querySelectorAll('text[data-ln="'+ln+'"]')].map(t=>({k:+t.getAttribute('data-syl'),o:t.getAttribute('data-o'),tu0:t.getAttribute('data-tu')==='1'})).sort((a,b)=>a.k-b.k).map(x=>Object.assign(x,{v:M[x.k]!==undefined?M[x.k]:x.o,tu:TU[x.k]!==undefined?!!TU[x.k]:x.tu0}))},
+// la ligne tapée : un mot par note ; « - » relie deux syllabes d'un mot ; « _ » : la note garde la syllabe d'avant (rien d'écrit dessous)
+parse(v){const out=[];String(v||'').trim().replace(/([^\s-]+)([\s-]*)/g,(z,w,sep)=>{out.push({s:/^_+$/.test(w)?'':w,tu:sep.indexOf('-')>=0});return z});return out},
 coupe(v){return String(v||'').split(/[\s-]+/).filter(Boolean)},
 // la syllabe sous le doigt (par sa place : un calque de la page peut se trouver au-dessus de la gravure)
 sylAt(cx,cy){const sv=MZ.svg;if(!sv)return null;let t0=null;sv.querySelectorAll('text[data-syl]').forEach(t=>{const r=t.getBoundingClientRect();if(r.width&&cx>=r.left-2&&cx<=r.right+2&&cy>=r.top-2&&cy<=r.bottom+2)t0=t});return t0},
-setParoles(ln,vals){const T=this.ligne(ln);if(vals.length!==T.length)return;const L0=this.list(),L=L0.map(x=>x.t==='paroles'?Object.assign({},x,{map:Object.assign({},x.map)}):x);let m=L.find(x=>x.t==='paroles');
- if(!m){m={id:'paroles',t:'paroles',a:0,b:0,parts:[0],c:'b',txt:'',map:{},ts:Date.now()};L.push(m)}let n=0;T.forEach((x,i)=>{const v=vals[i];if(v===x.o)delete m.map[x.k];else m.map[x.k]=v;if(v!==x.v)n++});m.ts=Date.now();
- if(!Object.keys(m.map).length)L.splice(L.indexOf(m),1);this.undo.push({k:'lot',L:L0,piece:MZ.id});this.setList(L);this.hideBar();this.refresh();syncUI();if(this.on)this.consigne();JRN.add('annotation',{quoi:'paroles changées',ligne:ln+1,syllabes:n})},
+// moins de mots que de notes : les dernières notes restent sans paroles ; des mots en trop : pas écrits (la case l'a dit)
+setParoles(ln,items){const T=this.ligne(ln);const L0=this.list(),L=L0.map(x=>x.t==='paroles'?Object.assign({},x,{map:Object.assign({},x.map),tu:Object.assign({},x.tu||{})}):x);let m=L.find(x=>x.t==='paroles');
+ if(!m){m={id:'paroles',t:'paroles',a:0,b:0,parts:[0],c:'b',txt:'',map:{},tu:{},ts:Date.now()};L.push(m)}let n=0;const V=T.map((x,i)=>i<items.length?items[i]:{s:'',tu:false}),pareil=T.every((x,i)=>V[i].s===x.o&&V[i].tu===x.tu0);
+ T.forEach((x,i)=>{const v=V[i].s;if(v!==x.v)n++;if(pareil||v===x.o)delete m.map[x.k];else m.map[x.k]=v;if(pareil)delete m.tu[x.k];else m.tu[x.k]=V[i].tu?1:0});m.ts=Date.now();
+ if(!Object.keys(m.map).length&&!Object.keys(m.tu).length)L.splice(L.indexOf(m),1);this.undo.push({k:'lot',L:L0,piece:MZ.id});this.setList(L);this.hideBar();this.refresh();syncUI();if(this.on)this.consigne();JRN.add('annotation',{quoi:'paroles changées',ligne:ln+1,syllabes:n})},
 // toucher un blanc : le texte se posera là, accroché à la note la plus proche (décalage compté en interlignes : il suit les tons et le pupitre)
 ecrireIci(cx,cy){const sv=MZ.svg;if(!sv||!MZ.hp)return;const ctm=sv.getScreenCTM();if(!ctm)return;const pt=sv.createSVGPoint();pt.x=cx;pt.y=cy;const u=pt.matrixTransform(ctm.inverse()),V=this.vueMain(),sp=V.sp;let best=null,bd=Infinity;
  Object.keys(MZ.hp).forEach(j=>{const b=(V.box(j)||[])[0];if(!b)return;const dd=Math.hypot((b.x+b.x2)/2-u.x,(b.y+b.y2)/2-u.y);if(dd<bd){bd=dd;best=+j}});if(best===null)return;const b=V.box(best)[0];
@@ -1430,7 +1442,7 @@ desc(m){const d=MZ.data,ma=d.mesures[d.notes[m.a][0]]+1,mb=d.mesures[d.notes[m.b
 // le geste : « Annoter » allumé, toucher la première note puis la dernière (la même pour une seule note), puis choisir la marque
 click(e){if(!MZ.data)return;const H=this.hits(e.clientX,e.clientY);
 if(this.libreP){this.stop();return}
-if(this.sel===null&&!this.pending){const ly=this.sylAt(e.clientX,e.clientY);if(ly){this.bar('paroles',e.clientX,e.clientY,+ly.getAttribute('data-ln'));return}}
+if(this.sel===null&&!this.pending){const ly=this.sylAt(e.clientX,e.clientY);if(ly){this.drawMain();this.bar('paroles',e.clientX,e.clientY,+ly.getAttribute('data-ln'));return}}
 if(this.sel===null){const dv=H.find(h=>h.devant);if(dv){this.pending=null;this.drawMain();this.bar('edit',e.clientX,e.clientY,dv.m.id);return}}
 const j=MZ.noteAt(e.clientX,e.clientY);
 if(j===null||j===undefined){if(this.sel===null&&H.length){this.pending=null;this.drawMain();this.bar('edit',e.clientX,e.clientY,H[0].m.id)}else if(this.sel===null&&!this.pending)this.ecrireIci(e.clientX,e.clientY);return}
@@ -1460,17 +1472,23 @@ else if(kind==='choix')h='<div class="t">Quelle marque ?</div><div class="r"><bu
  +'<div class="r">Texte : <input id="annTxt" maxlength="30" style="width:150px" placeholder="Récit, lent, respirer…" title="Quelques mots (30 lettres au plus), écrits au-dessus de la première note. Entrée ou « Poser » les écrit."><button data-t="texte" title="Écrit ce texte au-dessus de la première note.">Poser</button></div>'
  +'<div class="r">Doigté : '+[1,2,3,4,5].map(x=>'<button data-dg="'+x+'" title="Écrit le doigt '+x+' au-dessus de la première note, en orange, pour ne pas le confondre avec les doigtés gravés.">'+x+'</button>').join('')+'</div>'+coul('c')+'<div class="r">'+annul+'</div>';
 else if(kind==='ecrire')h='<div class="t">Écrire ici</div><div class="r"><input id="annLib" maxlength="60" style="width:260px" placeholder="Prendre le Prestant, rit., attendre…" title="Ce que tu veux lire à cet endroit (60 lettres au plus). Entrée ou « Écrire » le pose là où tu as touché."><button data-lib="1" title="Écrit ce texte là où tu as touché (le rond), accroché à la note la plus proche : il suit la partition dans les 7 tons et au pupitre.">Écrire</button></div>'+coul('c')+'<div class="r">'+annul+'</div>';
-else if(kind==='paroles'){const T=this.ligne(id),val=T.map((x,i)=>x.v+(i<T.length-1?(x.tu?'-':' '):'')).join('');
+else if(kind==='paroles'){const T=this.ligne(id);let nv=T.length;while(nv>0&&T[nv-1].v==='')nv--;const val=T.slice(0,nv).map((x,i)=>(x.v===''?'_':x.v)+(i<nv-1?(x.tu?'-':' '):'')).join('');
  h='<div class="t">Paroles de cette ligne</div><div class="r"><input id="annPar" style="width:100%;min-width:520px" value="'+esc(val)+'" title="Réécris les paroles de cette ligne : un mot par note ; un tiret coupe un mot sur deux notes. Entrée ou « Changer » les met sous les notes."></div>'
- +'<div class="r"><span id="annParN" style="font-weight:600"></span><span style="color:#6b6a65">Un mot par note ; un tiret coupe un mot sur deux notes. Dans les 7 tons, et au pupitre.</span><span style="flex:1"></span><button id="annParOk" data-par="1" title="Met ces paroles sous les notes de cette ligne, dans les 7 tons et au pupitre, en bleu. « Annuler », dans la barre, les remet comme avant.">Changer</button>'
- +(T.some(x=>x.v!==x.o)?'<button data-paro="1" title="Remet sur cette ligne les paroles d\'origine, en noir. « Annuler », dans la barre, remet tes changements.">Remettre les paroles d’origine</button>':'')+annul+'</div>'}
+ +'<div class="r"><span id="annParN" style="font-weight:600"></span><span style="color:#6b6a65">Les mots se mettent sous les notes à mesure que tu tapes. Un mot par note ; un tiret coupe un mot ; « _ » : la note garde la syllabe d’avant. Dans les 7 tons, et au pupitre.</span><span style="flex:1"></span><button id="annParOk" data-par="1" title="Met ces paroles sous les notes de cette ligne, dans les 7 tons et au pupitre, en bleu ; les notes sans mot restent sans paroles, les mots en trop ne sont pas écrits. « Annuler », dans la barre, les remet comme avant.">Changer</button>'
+ +(T.some(x=>x.v!==x.o||x.tu!==x.tu0)?'<button data-paro="1" title="Remet sur cette ligne les paroles d\'origine, en noir. « Annuler », dans la barre, remet tes changements.">Remettre les paroles d’origine</button>':'')+annul+'</div>'}
 else{const m=this.list().find(x=>x.id===id);if(!m){this.hideBar();return}h='<div class="t">'+esc(this.desc(m))+'</div>'+(m.t==='libre'?'<div class="r"><input id="annLibE" maxlength="60" style="width:260px" value="'+esc(m.txt||'')+'" title="Change ce texte ; Entrée ou « Changer » le garde, à la même place."><button data-libe="1" title="Garde le texte changé, à la même place.">Changer</button></div>':'')+(m.t==='doigte'?'':coul('cm',m.c))+'<div class="r"><button data-del="1" title="Efface cette marque. « Annuler », dans la barre, la fait revenir.">Effacer</button><button data-f="1" title="Ferme sans rien changer.">Fermer</button></div>'}
 // la barre : dans le coin de la partition opposé à la note touchée (elle ne couvre ni le passage choisi, ni la suite)
 B.innerHTML=h;B.style.maxWidth=kind==='paroles'?'min(1200px, calc(100% - 16px))':'';B.hidden=false;const box=$('scoreBox').getBoundingClientRect();B.style.left='0px';B.style.top='0px';const pw=B.offsetWidth,ph=B.offsetHeight,vt=Math.max(0,-box.top),vb=Math.min(box.height,innerHeight-box.top);
 const x=cx-box.left<box.width/2?Math.max(6,box.width-pw-8):8,y=cy-box.top<(vt+vb)/2?Math.max(vt+6,vb-ph-8):vt+8;B.style.left=x+'px';B.style.top=y+'px';
-const T=kind==='paroles'?this.ligne(id):null,pi=$('annPar'),cnt=()=>{const n=this.coupe(pi.value).length,N=T.length,d=n-N,el=$('annParN');
- el.textContent=d===0?n+' syllabes pour '+N+' notes : ça tombe juste.':d<0?'Il manque '+(-d)+' syllabe'+(-d>1?'s':'')+' : '+n+' pour '+N+' notes.':d+' syllabe'+(d>1?'s':'')+' en trop : '+n+' pour '+N+' notes.';el.style.color=d===0?'#1D7A4C':'#B4321F';$('annParOk').disabled=d!==0;return d===0};
-if(pi){cnt();pi.addEventListener('input',cnt);['keydown','keyup','keypress'].forEach(ev=>pi.addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&e.key==='Enter'){e.preventDefault();if(cnt())this.setParoles(id,this.coupe(pi.value))}if(ev==='keydown'&&e.key==='Escape')this.stop()}))}
+// les paroles : la case juste sous la ligne touchée, de sa largeur (au-dessus s'il n'y a pas la place dessous)
+if(kind==='paroles'){const Rr=[...MZ.svg.querySelectorAll('text[data-ln="'+id+'"]')].map(t=>t.getBoundingClientRect()).filter(r=>r.width);if(Rr.length){const l=Math.min(...Rr.map(r=>r.left)),rr=Math.max(...Rr.map(r=>r.right)),tp=Math.min(...Rr.map(r=>r.top)),bt=Math.max(...Rr.map(r=>r.bottom)),wB=Math.min(box.width-16,Math.max(560,rr-l+60));
+ B.style.maxWidth='none';B.style.width=wB+'px';const ph2=B.offsetHeight;let yy=bt-box.top+8;if(yy+ph2>vb)yy=Math.max(vt+6,tp-box.top-ph2-8);B.style.left=Math.max(8,Math.min(box.width-wB-8,l-box.left-20))+'px';B.style.top=yy+'px'}}else B.style.width='';
+const T=kind==='paroles'?this.ligne(id):null,pi=$('annPar'),cnt=()=>{const I=this.parse(pi.value),n=I.length,N=T.length,d=n-N,el=$('annParN');
+ el.textContent=d===0?n+' syllabes pour '+N+' notes : ça tombe juste.':d<0?n+' syllabes pour '+N+' notes : '+(d===-1?'la dernière note reste':'les '+(-d)+' dernières notes restent')+' sans paroles (·).':n+' syllabes pour '+N+' notes : '+(d===1?'1 mot de trop, pas écrit':d+' mots de trop, pas écrits')+' : « '+I.slice(N).map(x=>x.s||'_').join(' ')+' ».';
+ el.style.color=d===0?'#1D7A4C':'#B45309';
+ // en direct, sous les notes : les mots tapés en bleu, les notes encore sans mot en « · » orange
+ const m0=this.list().find(x=>x.t==='paroles'),P={map:Object.assign({},m0&&m0.map),tu:Object.assign({},m0&&m0.tu)};T.forEach((x,i)=>{P.map[x.k]=i<n?I[i].s:'·';P.tu[x.k]=i<n&&I[i].tu?1:0});this.appParoles(MZ.svg,P);return true};
+if(pi){cnt();pi.addEventListener('input',cnt);['keydown','keyup','keypress'].forEach(ev=>pi.addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&e.key==='Enter'){e.preventDefault();this.setParoles(id,this.parse(pi.value))}if(ev==='keydown'&&e.key==='Escape')this.stop()}))}
 ['annLib','annLibE'].forEach(n=>{const i=$(n);if(i)['keydown','keyup','keypress'].forEach(ev=>i.addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&e.key==='Enter'){e.preventDefault();const v=i.value.trim();if(v){if(n==='annLib')this.addLibre(v);else this.texteLibre(id,v)}}if(ev==='keydown'&&e.key==='Escape')this.stop()}))});
 const inp=$('annTxt');if(inp){['keydown','keyup','keypress'].forEach(ev=>inp.addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&e.key==='Enter'){e.preventDefault();const v=inp.value.trim();if(v)this.add('texte',v)}if(ev==='keydown'&&e.key==='Escape'){this.stop()}}))}
 B.querySelectorAll('button').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const s=b.dataset;
@@ -1479,7 +1497,7 @@ if(s.ed){this.sel=null;this.pending=null;this.drawMain();this.bar('edit',cx,cy,s
 if(s.c){cfg.annC=s.c;save();B.querySelectorAll('button[data-c]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===s.c?'true':'false'));this.drawMain();return}
 if(s.lib){const v=(($('annLib')||{}).value||'').trim();if(!v){$('annLib').focus();return}this.addLibre(v);return}
 if(s.libe){const v=(($('annLibE')||{}).value||'').trim();if(!v){$('annLibE').focus();return}this.texteLibre(id,v);return}
-if(s.par){if(cnt())this.setParoles(id,this.coupe(pi.value));return}if(s.paro){this.setParoles(id,T.map(x=>x.o));return}
+if(s.par){this.setParoles(id,this.parse(pi.value));return}if(s.paro){this.setParoles(id,T.map(x=>({s:x.o,tu:x.tu0})));return}
 if(s.dg){this.add('doigte',s.dg);return}if(s.t==='texte'){const v=(($('annTxt')||{}).value||'').trim();if(!v){$('annTxt').focus();return}this.add('texte',v);return}if(s.t)this.add(s.t)}))},
 // sauvegarde dans un fichier, et reprise d'un fichier (les marques reprises s'ajoutent ; une même marque n'est jamais en double)
 exporter(){const n=Object.values(this.all).reduce((a,L)=>a+L.length,0);if(!n){fb('','','Aucune annotation à sauvegarder pour l\'instant.','');return}
