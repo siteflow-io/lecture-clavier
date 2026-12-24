@@ -164,7 +164,7 @@ body:not(.mz) #mzBar{display:none!important}
 .page-lecture .aide-methode,.page-methode .aide-lecture{display:none!important}
 .page-methode #mzLearn,.page-methode #mzPdf,.page-methode #pdfRow,.page-methode #mzAdd,.page-methode #mzRep,.page-methode #mzRepClear,.page-methode #mzRepEnd{display:none!important}
 [hidden]{display:none!important}
-</style>
+#edLigne{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--okbg);color:var(--okfg);border-radius:10px;padding:7px 14px;margin:0 0 8px;font-size:15.5px}#edLigne[hidden]{display:none}.edPan{position:fixed;z-index:60;background:var(--paper);border:1px solid var(--acc);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:10px 12px;font-size:15px;line-height:1.35;color:var(--ink)}.edPan .t{font-weight:600;font-size:16px}.edPan .s{color:var(--muted);font-size:14px;margin:1px 0 6px}.edPan .r{display:flex;gap:6px;align-items:center;margin-top:7px;flex-wrap:wrap}.edPan .r>span.l{min-width:78px;color:var(--muted);font-size:14px}.edPan button{min-height:34px;padding:0 11px;font-size:15px;border-radius:8px}.edPan .pr{background:var(--acc);color:#fff;border-color:var(--acc)}.edPan .pr[disabled]{opacity:.45}.edPan .edOn{background:var(--accbg);color:var(--accfg);border-color:var(--acc)}.edPan .ap{font-size:24px;font-weight:600;color:var(--accfg);margin-left:6px}.edMarque{position:fixed;z-index:55;border:3px solid var(--acc);border-radius:50%;pointer-events:none}.edMarque.edPlace{z-index:45;border:2px dashed var(--acc);border-radius:6px;background:rgba(230,241,251,.6)}.edMarque.edChg{border-color:#0F6E56}.edMarque.edChgT{border:2px solid #0F6E56;border-radius:6px}#edBtn[aria-pressed=true]{background:var(--accbg);color:var(--accfg);border-color:var(--acc)}#edBtn[aria-disabled=true]{opacity:.5}</style>
 </head>
 <body>
 <div id="chargement" role="status" style="position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;background:#f6f5f1;color:#1f1e1c;font:18px system-ui,sans-serif;text-align:center;padding:20px">Chargement de la page…</div>
@@ -373,7 +373,7 @@ body:not(.mz) #mzBar{display:none!important}
 <p>Le nom de la note que tu as jouée s'affiche en rouge, avec une phrase qui dit l'écart : combien de crans trop haut ou trop bas, ou la bonne note à la mauvaise octave. Après deux fautes, la bonne touche s'allume en orange sur le clavier.</p>
 <h3>Tes statistiques</h3>
 <p>Tout est enregistré dans ce navigateur, sur cet ordinateur : temps et fautes par note dans les exercices, par mesure dans chaque morceau. L'option « Insister sur mes notes lentes » fait revenir plus souvent tes notes lentes.</p>
-<p class="small" id="version">Version du 23/12/2026, 14 h 32.</p>
+<p class="small" id="version">Version du 24/12/2026, 12 h 28.</p>
 <div class="row" style="margin-top:12px"><span style="flex:1"></span><button id="helpClose" title="Ferme l'aide et revient à ce que tu faisais.">Fermer</button></div>
 </div></div>
 
@@ -1901,7 +1901,295 @@ window.TON={cache:{},
   m.title=m.disabled?'Pas plus bas : ce morceau est gravé de 3 demi-tons plus bas à 3 demi-tons plus haut.':'Descend le morceau d’un demi-ton (partition, accords, son).';
   q.title=q.disabled?'Pas plus haut : ce morceau est gravé de 3 demi-tons plus bas à 3 demi-tons plus haut.':'Monte le morceau d’un demi-ton (partition, accords, son).'},
  change(d){const p=this.base();if(!p||!p.tons||!MZ.st)return;const t=this.t(p,MZ.st)+d;if(p.tons[t]===undefined)return;MZ.st.ton=t;MZ.saveSt();JRN.add('ton',{morceau:MZ.id,demi_tons:t,ton:p.tons[t]});MZ.garde=MZ.k;MZ.open(MZ.id)}};
-$('mzTonM').addEventListener('click',()=>TON.change(-1));$('mzTonP').addEventListener('click',()=>TON.change(1));
+$('mzTonM').addEventListener('click',()=>TON.change(-1));
+// ===== Modifier un morceau : Paul corrige une note, pose un accord ; la page redessine le morceau (Verovio) et ses 7 tons =====
+// La musique modifiable du morceau (MusicXML, champ sourceGz) n'est jamais touchée : les changements de Paul sont une liste
+// de gestes gardée dans ce navigateur (localStorage), rejouée sur elle ; le dessin refait est rangé dans IndexedDB (clé « edit:<id> »).
+const ED={on:false,sel:null,fini:0,LS:'lectureClavier.edit.',vrv:null,busy:false,NS:'http://www.w3.org/2000/svg',DIV:24,
+ TYPES:[[96,'whole',0],[72,'half',1],[48,'half',0],[36,'quarter',1],[24,'quarter',0],[18,'eighth',1],[12,'eighth',0],[9,'16th',1],[6,'16th',0],[3,'32nd',0]],
+ DUREES:[['ronde','whole'],['blanche','half'],['noire','quarter'],['croche','eighth'],['double croche','16th']],
+ PC:{C:0,D:2,E:4,F:5,G:7,A:9,B:11},LOF:{F:-1,C:0,G:1,D:2,A:3,E:4,B:5},
+ FR:{C:'Do',D:'Ré',E:'Mi',F:'Fa',G:'Sol',A:'La',B:'Si'},
+ SORTES:[['','majeur'],['m','mineur (m)'],['7','7'],['m7','m7'],['dim','dim']],
+ KIND:{'':'major',m:'minor','7':'dominant',m7:'minor-seventh',dim:'diminished'},
+ // ---------- gestes gardés ----------
+ lire(id){try{const o=JSON.parse(localStorage.getItem(this.LS+id)||'null');return o&&Array.isArray(o.ops)?o:{ops:[]}}catch(e){return{ops:[]}}},
+ sig(P){return P&&P.sourceGz?P.sourceGz.length+':'+P.sourceGz.slice(-48):''},
+ ecrire(id,o){if(o.ops.length&&!o.sig){const P=this.orig(this.entree(id));if(P)o.sig=this.sig(P)}if(o.ops.length||o.nouvelle)lsPut(this.LS+id,JSON.stringify(o));else try{localStorage.removeItem(this.LS+id)}catch(e){}},
+ entree(id){return MZ.list.find(x=>x.id===id)},
+ orig(p){return p&&p._orig?p._orig:p},
+ modifiable(p){p=this.orig(p);return!!(p&&p.sourceGz)},
+ // ---------- MusicXML ----------
+ doc(x){return new DOMParser().parseFromString(x,'application/xml')},
+ ser(d){return new XMLSerializer().serializeToString(d)},
+ ch(el,tag){return[...el.children].find(c=>c.tagName===tag)},
+ txt(el,tag){const c=el&&this.ch(el,tag);return c?c.textContent:null},
+ midi(n){const p=this.ch(n,'pitch');if(!p)return null;return 12*(+this.txt(p,'octave')+1)+this.PC[this.txt(p,'step')]+(+(this.txt(p,'alter')||0))},
+ // toutes les notes avec leur place : mesure, portée, voix, attaque (en noires depuis le début), durée
+ index(d){const out=[],harm=[];let fif=0,base=0;
+  // toutes les parties (la pédale est une partie à part, comme chez LilyPond) ; portées numérotées à la suite : 0 main droite, 1 main gauche, 2 pédale
+  d.querySelectorAll('part').forEach((pt,pi)=>{let t0=0,div=this.DIV,bl=1,nst=1;[...pt.children].filter(c=>c.tagName==='measure').forEach((m,mi)=>{let cur=0,last=0,mlen=0;
+   const at=this.ch(m,'attributes');if(at){const dv=this.txt(at,'divisions');if(dv)div=+dv;const k=this.ch(at,'key');if(k)fif=+this.txt(k,'fifths');const ns=this.txt(at,'staves');if(ns)nst=+ns;const ti=this.ch(at,'time');if(ti){const be=+this.txt(ti,'beats'),bt=+this.txt(ti,'beat-type');if(be&&bt)bl=bt===8&&be%3===0?1.5:4/bt}}
+   for(const el of m.children){const tg=el.tagName;
+    if(tg==='note'){const du=+(this.txt(el,'duration')||0),cho=!!this.ch(el,'chord');const t=cho?last:cur;if(!this.ch(el,'grace')){out.push({el:el,pi:pi,m:mi,mel:m,st:base+(+(this.txt(el,'staff')||1))-1,v:this.txt(el,'voice')||'1',q:t0+t/div,qm:t/div,d:du,cho:cho,p:this.midi(el),fif:fif,div:div,bl:bl});if(!cho){last=cur;cur+=du}}}
+    else if(tg==='backup')cur-=+this.txt(el,'duration');else if(tg==='forward')cur+=+this.txt(el,'duration');
+    else if(tg==='harmony'&&pi===0){const o=+(this.txt(el,'offset')||0),r=this.ch(el,'root');harm.push({el:el,m:mi,q:t0+(cur+o)/div,qm:(cur+o)/div,bl:bl,pc:((this.PC[this.txt(r,'root-step')]+(+(this.txt(r,'root-alter')||0)))+12)%12,qual:this.qualDe(this.txt(el,'kind'))})}
+    mlen=Math.max(mlen,cur)}
+   t0+=mlen/div});base+=nst});
+  return{notes:out,harm:harm,fif:fif}},
+ qualDe(k){return{minor:'m',dominant:'7','minor-seventh':'m7',diminished:'dim'}[k]||''},
+ trouve(I,a){const c=I.notes.filter(n=>n.p!==null&&Math.abs(n.q-a.q)<1e-4&&n.p===a.p);return c.find(n=>n.st===a.st)||c[0]||null},
+ groupe(I,n){const i=I.notes.indexOf(n);let a=i;while(a>0&&I.notes[a].cho&&I.notes[a-1].mel===n.mel)a--;let b=a+1;while(b<I.notes.length&&I.notes[b].cho)b++;return I.notes.slice(a,b)},
+ typeDe(du,div){const x=du*24/div;const t=this.TYPES.find(t=>Math.abs(t[0]-x)<1e-6);return t?{type:t[1],dots:t[2]}:null},
+ regler(el,du,div){const t=this.typeDe(du,div);this.ch(el,'duration').textContent=Math.round(du);const ty=this.ch(el,'type');if(ty&&t)ty.textContent=t.type;[...el.children].filter(c=>c.tagName==='dot').forEach(c=>c.remove());if(t&&t.dots){const dot=el.ownerDocument.createElement('dot');ty.after(dot)}},
+ silences(d,du,div,v,st){const out=[];let r=du*24/div;for(const t of this.TYPES){if(t[2])continue;while(r>=t[0]-1e-6){const n=d.createElement('note');n.innerHTML='<rest/><duration>'+Math.round(t[0]*div/24)+'</duration><voice>'+v+'</voice><type>'+t[1]+'</type><staff>'+(st+1)+'</staff>';out.push(n);r-=t[0]}}return out},
+ epeler(pc,dir,fif){// la touche jouée, écrite par le nom le plus proche du ton (jamais mi♯, si♯, do♭, fa♭ ni double altération)
+  const c=[];for(const s in this.PC)for(const a of[-1,0,1]){if((this.PC[s]+a+12)%12!==pc)continue;if(a===1&&(s==='E'||s==='B')||a===-1&&(s==='C'||s==='F'))continue;const pos=this.LOF[s]+7*a,dist=pos<fif-1?fif-1-pos:pos>fif+5?pos-fif-5:0;c.push({s:s,a:a,dist:dist})}
+  c.sort((x,y)=>x.dist-y.dist||(x.a===0?-1:y.a===0?1:0)||(dir>0?y.a-x.a:x.a-y.a));return c[0]},
+ hauteur(el,midi,dir,fif){const pc=((midi%12)+12)%12,e=this.epeler(pc,dir,fif),o=Math.floor((midi-this.PC[e.s]-e.a)/12)-1,p=this.ch(el,'pitch');p.innerHTML='<step>'+e.s+'</step>'+(e.a?'<alter>'+e.a+'</alter>':'')+'<octave>'+o+'</octave>'},
+ voixDe(I,n){return I.notes.filter(x=>x.mel===n.mel&&x.st===n.st&&x.v===n.v&&!x.cho)},
+ // ---------- les gestes ----------
+ G:{
+  ht(I,a,d){const n=ED.trouve(I,a);if(!n)return'note introuvable';ED.hauteur(n.el,n.p+a.d,a.d,n.fif);a.p2=n.p+a.d},
+  du(I,a,d){const n=ED.trouve(I,a);if(!n)return'note introuvable';const g=ED.groupe(I,n),h=g[0],V=ED.voixDe(I,h),i=V.indexOf(h),div=h.div;const T=ED.TYPES.find(t=>t[1]===a.type&&t[2]===(a.dots||0));if(!T)return'durée inconnue';
+   const nv=T[0]*div/24,old=h.d;if(Math.abs(nv-old)<1e-6)return;
+   if(nv<old){g.forEach(x=>ED.regler(x.el,nv,div));let last=g[g.length-1].el;ED.silences(d,old-nv,div,h.v,h.st).forEach(r=>{last.after(r);last=r});return}
+   let need=nv-old;const suite=V.slice(i+1);let j=0;const fin=[];while(need>1e-6&&j<suite.length){const s=suite[j],sg=ED.groupe(I,s);if(s.d<=need+1e-6){sg.forEach(x=>fin.push(x.el));need-=s.d;j++}else{const rest=s.d-need;if(!ED.ch(s.el,'rest')&&ED.typeDe(rest,div)){sg.forEach(x=>ED.regler(x.el,rest,div))}else{sg.forEach(x=>fin.push(x.el));const after=ED.silences(d,rest,div,s.v,s.st);let ref=sg[sg.length-1].el;after.forEach(r=>{ref.after(r);ref=r})}need=0;j++}}
+   // une voix sans fin écrite (vide après) : ce qui reste de la mesure se prend sur le vide
+   if(need>1e-6){const mfin=I.notes.filter(x=>x.mel===h.mel&&!x.cho).reduce((m,x)=>Math.max(m,x.qm*div+x.d),0),fv=V.length?V[V.length-1].qm*div+V[V.length-1].d:0;if(mfin-fv+1e-6>=need){let x=g[g.length-1].el.nextElementSibling;while(x&&x.tagName!=='backup'&&need>1e-6){if(x.tagName==='forward'&&(ED.txt(x,'voice')||'1')===h.v){const dd=+ED.txt(x,'duration'),r=Math.min(dd,need);if(dd-r<1e-6)x.remove();else ED.ch(x,'duration').textContent=Math.round(dd-r);need-=r;break}x=x.nextElementSibling}need=0}}
+   if(need>1e-6)return'pas assez de place dans la mesure : la note dépasserait la barre';fin.forEach(e=>e.remove());g.forEach(x=>ED.regler(x.el,nv,div))},
+  lie(I,a,d){const n=ED.trouve(I,a);if(!n)return'note introuvable';const V=I.notes.filter(x=>x.st===n.st&&x.v===n.v&&x.p===n.p&&Math.abs(x.q-(n.q+n.d/n.div))<1e-4);
+   const deja=[...n.el.querySelectorAll('tie')].some(t=>t.getAttribute('type')==='start');if(deja){ED.delier(n.el,'start');if(V[0])ED.delier(V[0].el,'stop');return}
+   if(!V.length)return'la note suivante n’a pas la même hauteur : rien à lier';ED.lier(n.el,'start');ED.lier(V[0].el,'stop')},
+  del(I,a,d){const n=ED.trouve(I,a);if(!n)return'note introuvable';const g=ED.groupe(I,n);
+   if(g.length>1){const i=g.indexOf(n);if(i===0){const c=ED.ch(g[1].el,'chord');if(c)c.remove()}n.el.remove();return}
+   const r=ED.silences(d,n.d,n.div,n.v,n.st);if(r.length===1){n.el.replaceWith(r[0])}else{let ref=n.el;r.forEach(x=>{ref.after(x);ref=x});n.el.remove()}},
+  cote(I,a,d){const n=ED.trouve(I,a);if(!n)return'note introuvable';const g=ED.groupe(I,n),h=g[0],half=h.d/2;if(!ED.typeDe(half,h.div))return'cette note est trop courte pour être coupée en deux';
+   const copies=g.map(x=>{const c=x.el.cloneNode(true);c.querySelectorAll('tie[type="stop"],tied[type="stop"]').forEach(t=>t.remove());return c});g.forEach(x=>{x.el.querySelectorAll('tie[type="start"],tied[type="start"]').forEach(t=>t.remove());ED.regler(x.el,half,h.div)});
+   copies.forEach(c=>ED.regler(c,half,h.div));let ref=g[g.length-1].el;copies.forEach(c=>{ref.after(c);ref=c});a.q2=n.q+half/h.div},
+  dessus(I,a,d){const n=ED.trouve(I,a);if(!n)return'note introuvable';const g=ED.groupe(I,n),p=ED.ch(n.el,'pitch'),st=ED.txt(p,'step'),o=+ED.txt(p,'octave');const S='CDEFGAB',i=S.indexOf(st)+2,ns=S[i%7],no=o+(i>=7?1:0);
+   const SH='FCGDAEB',k=SH.indexOf(ns),alt=n.fif>0&&k<n.fif?1:n.fif<0&&(6-k)<-n.fif?-1:0;const c=n.el.cloneNode(true);if(!ED.ch(c,'chord')){const ch=d.createElement('chord');c.insertBefore(ch,c.firstChild)}
+   c.querySelectorAll('tie,tied,slur,fermata,lyric').forEach(t=>t.remove());ED.ch(c,'pitch').innerHTML='<step>'+ns+'</step>'+(alt?'<alter>'+alt+'</alter>':'')+'<octave>'+no+'</octave>';g[g.length-1].el.after(c);a.p2=12*(no+1)+ED.PC[ns]+alt},
+  acc(I,a,d){I.harm.filter(h=>Math.abs(h.q-a.q)<1e-4).forEach(h=>h.el.remove());if(a.pc===null||a.pc===undefined)return;
+   const n=I.notes.filter(x=>x.pi===0&&x.q<=a.q+1e-4).pop()||I.notes[0];const m=n.mel,div=n.div,t0=n.q-n.qm,o=Math.round((a.q-t0)*div);const e=ED.epeler(a.pc,1,I.fif);
+   const h=d.createElement('harmony');h.innerHTML='<root><root-step>'+e.s+'</root-step>'+(e.a?'<root-alter>'+e.a+'</root-alter>':'')+'</root><kind>'+ED.KIND[a.qual||'']+'</kind>'+(o?'<offset>'+o+'</offset>':'')+'<staff>1</staff>';
+   const at=ED.ch(m,'attributes');if(at)at.after(h);else m.insertBefore(h,m.firstChild)}},
+ lier(el,ty){if([...el.querySelectorAll('tie')].some(t=>t.getAttribute('type')===ty))return;const d=el.ownerDocument,t=d.createElement('tie');t.setAttribute('type',ty);const du=this.ch(el,'duration');du.after(t);let no=this.ch(el,'notations');if(!no){no=d.createElement('notations');el.appendChild(no)}const td=d.createElement('tied');td.setAttribute('type',ty);no.appendChild(td)},
+ delier(el,ty){el.querySelectorAll('tie[type="'+ty+'"],tied[type="'+ty+'"]').forEach(t=>t.remove())},
+ // après chaque geste : altérations écrites, ligatures, liaisons sans suite retirées (la musique reste juste à lire)
+ normaliser(d){const I=this.index(d),SH='FCGDAEB',ACC={'1':'sharp','-1':'flat','0':'natural','2':'double-sharp','-2':'flat-flat'};
+  const parM={};I.notes.forEach(n=>{(parM[n.m]=parM[n.m]||[]).push(n)});
+  for(const m in parM){const L=parM[m].slice().sort((a,b)=>a.st-b.st||a.qm-b.qm);const etat={};
+   L.forEach(n=>{const p=this.ch(n.el,'pitch');[...n.el.children].filter(c=>c.tagName==='accidental').forEach(c=>c.remove());if(!p)return;const s=this.txt(p,'step'),o=this.txt(p,'octave'),a=+(this.txt(p,'alter')||0),k=n.st+':'+s+o;
+    const arm=n.fif>0&&SH.indexOf(s)<n.fif?1:n.fif<0&&(6-SH.indexOf(s))<-n.fif?-1:0;const avant=k in etat?etat[k]:arm;etat[k]=a;
+    const stop=[...n.el.querySelectorAll('tie')].some(t=>t.getAttribute('type')==='stop');if(a===avant||stop)return;
+    const ac=d.createElement('accidental');ac.textContent=ACC[String(a)]||'natural';const ref=[...n.el.children].filter(c=>c.tagName==='dot').pop()||this.ch(n.el,'type');if(ref)ref.after(ac)})}
+  // ligatures : par temps (noire ; noire pointée en 6/8, 9/8, 12/8), croches et plus courtes, les silences coupent
+  d.querySelectorAll('beam').forEach(b=>b.remove());let beats=4,bt=4;
+  d.querySelectorAll('part').forEach(pt=>{beats=4;bt=4;[...pt.children].filter(c=>c.tagName==='measure').forEach(m=>{const ti=m.querySelector('attributes > time');if(ti){beats=+this.txt(ti,'beats');bt=+this.txt(ti,'beat-type')}
+   const grp=(bt===8&&beats%3===0)?1.5:1;const vs={};I.notes.filter(n=>n.mel===m&&!n.cho).forEach(n=>{(vs[n.st+':'+n.v]=vs[n.st+':'+n.v]||[]).push(n)});
+   for(const k in vs){const V=vs[k];let run=[];const flush=()=>{if(run.length>1)run.forEach((n,i)=>{const b=d.createElement('beam');b.setAttribute('number','1');b.textContent=i===0?'begin':i===run.length-1?'end':'continue';const ref=this.ch(n.el,'stem')||this.ch(n.el,'type');const st=this.ch(n.el,'staff');(st||ref).after(b)});run=[]};
+    V.forEach(n=>{const court=!this.ch(n.el,'rest')&&n.d/n.div<1-1e-6;const g=Math.floor(n.qm/grp+1e-6);if(!court){flush();return}if(run.length&&Math.floor(run[0].qm/grp+1e-6)!==g)flush();run.push(n)});flush()}})});
+  I.notes.forEach(n=>{const st=[...n.el.querySelectorAll('tie')].find(t=>t.getAttribute('type')==='start');if(!st)return;const ok=I.notes.some(x=>x.st===n.st&&x.v===n.v&&x.p===n.p&&Math.abs(x.q-(n.q+n.d/n.div))<1e-4);if(!ok)this.delier(n.el,'start')});
+  I.notes.forEach(n=>{if(![...n.el.querySelectorAll('tie')].some(t=>t.getAttribute('type')==='stop'))return;const ok=I.notes.some(x=>x.st===n.st&&x.v===n.v&&x.p===n.p&&Math.abs(x.q+x.d/x.div-n.q)<1e-4&&[...x.el.querySelectorAll('tie')].some(t=>t.getAttribute('type')==='start'));if(!ok)this.delier(n.el,'stop')});
+  return d},
+ rejouer(x,ops){const d=this.doc(x),rates=[];ops.forEach((a,i)=>{const r=this.G[a.k](this.index(d),a,d);if(r)rates.push((i+1)+' : '+r)});this.normaliser(d);return{xml:this.ser(d),rates:rates}},
+ // ---------- dessin par la page ----------
+ async outil(){if(this.vrv)return this.vrv;if(!window.verovio)await new Promise((res,rej)=>{const s=document.createElement('script');s.src='lib/verovio-toolkit-wasm.js';s.onload=res;s.onerror=()=>rej(new Error('outil'));document.head.appendChild(s)});
+  await new Promise(res=>{const M=verovio.module;if(M.calledRun)res();else{const o=M.onRuntimeInitialized;M.onRuntimeInitialized=()=>{if(o)o();res()}}});this.vrv=new verovio.toolkit();return this.vrv},
+ intervalle(f,t){if(!t)return{iv:'',f:f};const O={1:[['+m2',-5],['+A1',7]],2:[['+M2',2]],3:[['+m3',-3]],'-1':[['-m2',5],['-A1',-7]],'-2':[['-M2',-2]],'-3':[['-m3',3]]}[t];let b=O[0];O.forEach(o=>{if(Math.abs(f+o[1])<Math.abs(f+b[1]))b=o});return{iv:b[0],f:f+b[1]}},
+ nomTon(f,mi){const M=['Do♭','Sol♭','Ré♭','La♭','Mi♭','Si♭','Fa','Do','Sol','Ré','La','Mi','Si','Fa♯','Do♯'],m=['La♭','Mi♭','Si♭','Fa','Do','Sol','Ré','La','Mi','Si','Fa♯','Do♯','Sol♯','Ré♯','La♯'];return(mi?m:M)[f+7]+(mi?' mineur':' majeur')},
+ direct(mei,f){const doc=new DOMParser().parseFromString(mei,'application/xml');const PN='cdefgab',PCx=[0,2,4,5,7,9,11],AL={s:1,f:-1,n:0,x:2,ss:2,ff:-2},SH='fcgdaeb';const arm=p=>{const i=SH.indexOf(p);return f>0&&i<f?1:f<0&&(6-i)<-f?-1:0};let k=0;
+  doc.querySelectorAll('note').forEach(n=>{const p=n.getAttribute('pname'),o=+n.getAttribute('oct');if(!p||isNaN(o))return;const ac=n.querySelector('accid');const w=n.getAttribute('accid')||(ac&&ac.getAttribute('accid')),g=n.getAttribute('accid.ges')||(ac&&ac.getAttribute('accid.ges'));const a=w?AL[w]:g?AL[g]:arm(p);if(a===undefined)return;
+   if(!(Math.abs(a)===2||(p==='e'||p==='b')&&a===1||(p==='c'||p==='f')&&a===-1))return;const h=12*(o+1)+PCx[PN.indexOf(p)]+a,e=ED.epeler(((h%12)+12)%12,a>0?1:-1,f),np=e.s.toLowerCase(),no=Math.floor((h-ED.PC[e.s]-e.a)/12)-1;
+   n.setAttribute('pname',np);n.setAttribute('oct',no);n.removeAttribute('accid');n.removeAttribute('accid.ges');if(ac)ac.remove();const el=doc.createElementNS(n.namespaceURI,'accid'),c={1:'s','-1':'f',0:'n'}[e.a];if(e.a===arm(np))el.setAttribute('accid.ges',c);else el.setAttribute('accid',c);n.appendChild(el);k++});
+  return{mei:k?new XMLSerializer().serializeToString(doc):mei,k:k}},
+ nomAcc(pc,qual,f){const D=['Do','Do♯','Ré','Mi♭','Mi','Fa','Fa♯','Sol','Sol♯','La','Si♭','Si'],Fl=['Do','Ré♭','Ré','Mi♭','Mi','Fa','Sol♭','Sol','La♭','La','Si♭','Si'],Sh=['Do','Do♯','Ré','Ré♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'];return(f<0?Fl:f>0?Sh:D)[((pc%12)+12)%12]+(qual?' '+qual:'')},
+ async gz(txt){const s=new Blob([txt]).stream().pipeThrough(new CompressionStream('gzip'));const b=new Uint8Array(await new Response(s).arrayBuffer());let r='';for(let i=0;i<b.length;i+=32768)r+=String.fromCharCode.apply(null,b.subarray(i,i+32768));return btoa(r)},
+ rendre(tk,xml,harm,t,f0,mineur,noire){const {iv,f}=this.intervalle(f0,t);const NS=this.NS;
+  tk.setOptions({pageWidth:3900,pageHeight:60000,adjustPageHeight:true,pageMarginLeft:50,pageMarginRight:50,pageMarginTop:80,pageMarginBottom:50,scale:100,header:'none',footer:'none',breaks:'auto',svgViewBox:true,transpose:iv,spacingSystem:14,lyricSize:3.6});
+  if(!tk.loadData(xml))throw new Error('lecture');if(iv){const r=this.direct(tk.getMEI({}),f);if(r.k){tk.setOptions({transpose:''});tk.loadData(r.mei)}}
+  const tm=tk.renderToTimemap({includeMeasures:true}),mei=tk.getMEI({}),svgTxt=tk.renderToSVG(1);
+  const fin=new Set([...mei.matchAll(/<tie [^>]*endid="#([^"]+)"/g)].map(m=>m[1])),deb={};[...mei.matchAll(/<tie [^>]*startid="#([^"]+)"[^>]*endid="#([^"]+)"/g)].forEach(m=>{deb[m[1]]=m[2]});
+  const att={},fq={},mesQ=[];tm.forEach(e=>{(e.on||[]).forEach(id=>{if(att[id]===undefined)att[id]=e.qstamp});(e.off||[]).forEach(id=>{fq[id]=e.qstamp});if(e.measureOn)mesQ.push(e.qstamp)});
+  const fin2=id=>{let x=id,g=0;while(deb[x]&&g++<50)x=deb[x];return fq[x]};
+  const doc=new DOMParser().parseFromString(svgTxt,'image/svg+xml'),root=doc.documentElement,inner=root.querySelector('svg.definition-scale');const out=doc.createElementNS(NS,'svg');out.setAttribute('xmlns',NS);if(root.id)out.setAttribute('id',root.id);out.setAttribute('viewBox',inner?inner.getAttribute('viewBox'):root.getAttribute('viewBox'));
+  [...root.children].forEach(c=>{if(c!==inner&&c.tagName!=='desc')out.appendChild(c)});const wrap=doc.createElementNS(NS,'g');wrap.setAttribute('color','black');wrap.setAttribute('font-family','Times, Tinos, serif');if(inner)[...inner.children].forEach(c=>wrap.appendChild(c));out.appendChild(wrap);
+  const defs={};out.querySelectorAll('defs > *[id]').forEach(d=>defs[d.id]=d);const vers=use=>{const id=(use.getAttribute('xlink:href')||use.getAttribute('href')||'').slice(1),d=defs[id];if(!d)return;const p=d.cloneNode(true);p.removeAttribute('id');p.setAttribute('transform',(use.getAttribute('transform')||'')+' '+(d.getAttribute('transform')||''));use.replaceWith(p)};
+  const sys=[...out.querySelectorAll('g.system')],sy={};sys.forEach((s,i)=>sy[s.id]=String(i+1));
+  out.querySelectorAll('g.staff').forEach(st=>{const m=st.closest('g.measure'),i=[...m.children].filter(c=>c.classList&&c.classList.contains('staff')).indexOf(st),s=st.closest('g.system');const g=doc.createElementNS(NS,'g');g.setAttribute('class','st');g.setAttribute('data-sf',i);g.setAttribute('data-sy',sy[s.id]);[...st.children].filter(c=>c.tagName==='path').forEach(p=>g.appendChild(p));st.insertBefore(g,st.firstChild);st.setAttribute('data-i',i)});
+  const PN={c:0,d:1,e:2,f:3,g:4,a:5,b:6},PCx=[0,2,4,5,7,9,11],brut=[];
+  out.querySelectorAll('g.note').forEach(nt=>{const h=nt.querySelector(':scope > g.notehead');if(!h)return;h.querySelectorAll('use').forEach(vers);const s=nt.closest('g.system'),st=nt.closest('g.staff');h.setAttribute('class','nh');h.setAttribute('data-sy',sy[s.id]);const id=nt.id;if(att[id]===undefined||fin.has(id))return;
+   const a=tk.getElementAttr(id),mv=tk.getMIDIValuesForElement(id),pn=PN[a.pname];if(pn===undefined||!mv.pitch)return;const f2=fin2(id);brut.push({h:h,p:mv.pitch,part:+st.getAttribute('data-i'),q:att[id],q1:f2!==undefined?f2:att[id]+mv.duration/1000/noire,nn:pn,al:mv.pitch-(12*(+a.oct+1)+PCx[pn])})});
+  // comme le graveur de la page : une note par moment et par hauteur, toutes portées confondues (la portée du haut l'emporte)
+  brut.sort((x,y)=>x.q-y.q||x.p-y.p||x.part-y.part);const cle=n=>Math.round(n.q*48)+':'+n.p,keep=new Map();brut.forEach(n=>{const k=cle(n);if(!keep.has(k))keep.set(k,n);else{const o=keep.get(k);if(n.part<o.part){n.autres=(o.autres||[]).concat([o]);keep.set(k,n)}else(o.autres=o.autres||[]).push(n)}});
+  const gard=[...keep.values()].sort((x,y)=>x.q-y.q||x.p-y.p),cles=[...new Set(gard.map(n=>n.q))].sort((x,y)=>x-y),ix=new Map(cles.map((q,i)=>[q,i]));
+  const mq=mesQ.length?mesQ:[0],mOf=q=>{let j=0;for(let i=0;i<mq.length;i++)if(mq[i]<=q+1e-6)j=i;return j};
+  const notes=gard.map((n,i)=>{n.i=i;let e=ix.get(n.q);while(e<cles.length&&cles[e]<n.q1-1e-6)e++;n.h.setAttribute('data-n',i);(n.autres||[]).forEach(o=>o.h.setAttribute('data-n',i));return[ix.get(n.q),n.p,n.part,e,+(n.q*noire).toFixed(3),+(n.q1*noire).toFixed(3),n.nn,n.al]});
+  // les accords, écrits en français au-dessus de la portée du haut, à la place de la note qui attaque (ou entre deux attaques)
+  const tmp=document.createElement('div');tmp.style.cssText='position:absolute;left:-99999px;top:0;width:1800px;visibility:hidden';document.body.appendChild(tmp);tmp.appendChild(document.importNode(out,true));const live=tmp.querySelector('svg');
+  const S=live.getCTM(),pt=(g,x,y)=>{try{const p=live.createSVGPoint();p.x=x;p.y=y;return p.matrixTransform(S.inverse().multiply(g.getCTM()))}catch(e){return{x:x,y:y}}};
+  const xs=[];gard.forEach(n=>{const g=live.querySelector('g.nh[data-n="'+n.i+'"]');if(!g)return;const b=g.getBBox(),s=g.closest('g.system');xs.push({q:n.q,x:pt(g,b.x,b.y).x,s:s})});
+  const fins={},hauts={};harm.forEach(c=>{const L=xs.filter(o=>Math.abs(o.q-c.q)<1e-4);let x,s;if(L.length){x=Math.min(...L.map(o=>o.x));s=L[0].s}else{const av=xs.filter(o=>o.q<c.q).pop(),ap=xs.find(o=>o.q>c.q);if(!av&&!ap)return;if(av&&ap&&av.s===ap.s){x=av.x+(ap.x-av.x)*(c.q-av.q)/(ap.q-av.q);s=av.s}else{x=(av||ap).x;s=(av||ap).s}}
+   const st0=s.querySelector('g.st[data-sf="0"]');if(!st0)return;const b0=st0.getBBox(),sp=b0.height/4;if(hauts[s.id]===undefined){const bs=s.getBBox();hauts[s.id]=pt(s,bs.x,bs.y).y}const y=Math.min(pt(st0,b0.x,b0.y).y-2.2*sp,hauts[s.id]-0.5*sp);const nom=this.nomAcc(c.pc+t,c.qual,f),k=s.id||'s',lg=2.2*sp*0.62*nom.length;if(fins[k]!==undefined&&x<fins[k]+sp)x=fins[k]+sp;fins[k]=x+lg;
+   const ga=document.createElementNS(NS,'g');ga.setAttribute('class','ac');ga.setAttribute('data-q',c.q);const tx=document.createElementNS(NS,'text');tx.setAttribute('x',x);tx.setAttribute('y',y);tx.setAttribute('font-size',2.2*sp);tx.setAttribute('font-family','Arial, Helvetica, sans-serif');tx.textContent=nom;ga.appendChild(tx);live.appendChild(ga)});
+  {const ac=[...live.querySelectorAll('g.ac')];if(ac.length){const vb=live.viewBox.baseVal,st=live.querySelector('g.st'),sp=st?st.getBBox().height/4:180;const y0=Math.min(...ac.map(g=>g.getBBox().y));if(y0<vb.y+0.5*sp){const d=vb.y-y0+sp;live.setAttribute('viewBox',[vb.x,vb.y-d,vb.width,vb.height+d].join(' '))}}}
+  let txt=new XMLSerializer().serializeToString(live);tmp.remove();txt=txt.replace(/>\s+</g,'><').replace(/(\d+\.\d{2})\d+/g,'$1');
+  return{svg:txt,notes:notes,mesures:cles.map(mOf),nmes:mq.length,nom:this.nomTon(f,mineur)}},
+ // la version modifiée complète (7 tons), rangée pour les ouvertures suivantes
+ async version(p,o){const P=this.orig(p),src=await gunzip(P.sourceGz),r=this.rejouer(src,o.ops),cle=this.cle(P,o);
+  try{const c=await IDB.get('edit:'+P.id);if(c&&c.cle===cle)return{data:c.data,rates:r.rates}}catch(e){}
+  const tk=await this.outil(),d=this.doc(r.xml),I=this.index(d),harm=I.harm.map(h=>({q:h.q,pc:h.pc,qual:h.qual}));d.querySelectorAll('harmony').forEach(h=>h.remove());const xml=this.ser(d);
+  const fi=d.querySelector('key > fifths'),mo=d.querySelector('key > mode'),f0=fi?+fi.textContent:0,mineur=!!(mo&&/minor/.test(mo.textContent)),noire=P.noire>0?P.noire:.75;
+  const v0=this.rendre(tk,xml,harm,0,f0,mineur,noire),tons={0:v0.nom},data={};
+  for(const t of[-3,-2,-1,1,2,3]){await new Promise(r=>setTimeout(r,0));try{const v=this.rendre(tk,xml,harm,t,f0,mineur,noire);if(v.notes.length!==v0.notes.length||v.notes.some((n,i)=>n[0]!==v0.notes[i][0]||n[1]-v0.notes[i][1]!==t))continue;tons[t]=v.nom;data[t]={svg:await this.gz(v.svg),notes:v.notes}}catch(e){}}
+  const out={svg:await this.gz(v0.svg),svgP:null,aP:0,notes:v0.notes,mesures:v0.mesures,nmesures:v0.nmes,tons:tons,tonsData:data,loin:0,ed:o.ops.length};
+  try{await IDB.put({id:'edit:'+P.id,cle:cle,data:out})}catch(e){}return{data:out,rates:r.rates}},
+ cle(P,o){return(P.sourceGz.length+':'+P.sourceGz.slice(-40))+'|'+JSON.stringify(o.ops)},
+ // à l'ouverture : la version modifiée prend la place du morceau dans la liste (l'original reste dans _orig)
+ async preparer(id){const i=MZ.list.findIndex(x=>x.id===id);if(i<0)return;const q=MZ.list[i],P=this.orig(q),o=this.lire(P.id);
+  if(!o.ops.length||!P.sourceGz){if(q._orig)MZ.list[i]=q._orig;return}
+  if(o.sig&&o.sig!==this.sig(P)&&!o.nouvelle){o.nouvelle=1;lsPut(this.LS+P.id,JSON.stringify(o))}if(o.nouvelle){if(q._orig)MZ.list[i]=q._orig;return}
+  if(q._orig&&q._cle===this.cle(P,o))return;this.dire('Ta version de ce morceau se dessine…','La page refait le dessin et ses 7 tons (une seule fois).');
+  try{const v=await this.version(P,o);MZ.list[i]=Object.assign({},P,v.data,{_orig:P,_cle:this.cle(P,o)});this.rates=v.rates}catch(e){this.rates=['le dessin n’a pas pu se faire ('+(/outil/.test(String(e))?'il faut internet la première fois, pour l’outil de dessin':String(e).slice(0,80))+')'];MZ.list[i]=P}
+  for(const k in TON.cache)if(k.indexOf(P.id)===0)delete TON.cache[k]},
+ // ---------- ce que Paul voit ----------
+ dire(a,b){$('fb1').textContent=a;$('fb2').textContent=b||'';$('big').textContent=''},
+ consigne(){if(this.on)this.dire('Modifier : clique une note pour la changer, ou au-dessus d’une portée pour un accord.','Chaque changement est gardé tout de suite. « Annuler » défait le dernier.')},
+ ligne(){let l=$('edLigne');const p=MZ.data,P=this.orig(this.entree(MZ.id)),o=P?this.lire(P.id):{ops:[]},mz=cfg.mode==='morceau';
+  if(!l){l=document.createElement('div');l.id='edLigne';$('scoreBox').parentNode.insertBefore(l,$('scoreBox'))}
+  if(!mz||!P||(!o.ops.length&&!o.nouvelle)){l.hidden=true;return}
+  const n=o.ops.length,der=(n>3?'… ':'')+o.ops.slice(-3).map(a=>a.txt).join(' ; ');
+  l.innerHTML=o.nouvelle?'<span style="flex:1"><b>Nouvelle version de ce morceau</b> · tu y avais fait '+n+' changement'+(n>1?'s':'')+' : '+esc(der)+'</span><button id="edGarde" title="Refait tes changements sur la nouvelle version. Ceux qui ne trouvent plus leur note sont dits ici.">Garder mes changements</button><button id="edPrend" title="Prend la nouvelle version telle qu’elle est : tes changements sont oubliés.">Prendre la nouvelle sans eux</button>'
+   :'<span style="flex:1"><b>Modifié par toi</b> · '+n+' changement'+(n>1?'s':'')+' : '+esc(der)+' · dessin refait par la page'+(Object.keys((p&&p.tons)||{}).length>1?', 7 tons compris':'')+(this.rates&&this.rates.length?' · <b>pas refait : '+esc(this.rates.join(' ; '))+'</b>':'')+'</span><button id="edUndo" title="Défait ton dernier changement sur ce morceau (ici : '+esc((o.ops[n-1]||{}).txt||'')+'). Tu peux défaire geste par geste jusqu’à l’original.">Annuler</button><button id="edOrig" title="Efface tous tes changements sur ce morceau et remet le dessin d’origine. La page te demande de confirmer (un 2e clic), car cela ne se défait pas.">Revenir à l’original</button>';
+  l.hidden=false;const b=id=>document.getElementById(id);
+  if(b('edUndo'))b('edUndo').onclick=()=>this.annuler();if(b('edOrig'))b('edOrig').onclick=e=>{const t=e.currentTarget;if(t.dataset.sur!=='1'){t.dataset.sur='1';t.textContent='Sûr ? Clique encore : tout effacer';setTimeout(()=>{if(t.isConnected){t.dataset.sur='';t.textContent='Revenir à l’original'}},5000);return}this.toutEffacer()};
+  if(b('edGarde'))b('edGarde').onclick=()=>{const o=this.lire(P.id);delete o.nouvelle;o.sig=this.sig(P);this.ecrire(P.id,o);this.refaire('nouvelle version : tes changements refaits')};
+  if(b('edPrend'))b('edPrend').onclick=()=>{this.ecrire(P.id,{ops:[]});this.refaire('nouvelle version prise sans tes changements')}},
+ bouton(){let b=$('edBtn');const a=$('mzAnn');if(!b){b=document.createElement('button');b.id='edBtn';b.textContent='Modifier';a.after(b);b.addEventListener('click',()=>this.toggle())}
+  const P=this.orig(this.entree(MZ.id));b.hidden=a.hidden;b.setAttribute('aria-pressed',this.on?'true':'false');b.setAttribute('aria-disabled',this.modifiable(P)?'false':'true');
+  b.title=this.modifiable(P)?'Allume la modification du morceau : clique une note pour la changer (plus haut, plus bas, durée, la lier, l’enlever, en ajouter une), ou clique au-dessus d’une portée pour poser, changer ou enlever un accord. Chaque geste est gardé tout de suite dans ce navigateur ; le morceau est alors redessiné par la page (1 à 3 secondes, ses 7 tons aussi). Reclique pour éteindre.':'Grisé : ce morceau n’a pas encore sa musique modifiable. Demande-la à Claude, qui la mettra dans son fichier. Un clic te le redit sous la partition.'},
+ toggle(){const P=this.orig(this.entree(MZ.id));if(!this.on&&!this.modifiable(P)){this.dire('Ce morceau ne se modifie pas encore.','Sa musique modifiable n’est pas dans son fichier : demande-la à Claude.');return}
+  this.on=!this.on;this.fermer();if(this.on&&ANN.on)ANN.toggle();if(this.on)this.consigne();else this.dire('','');this.bouton();JRN.add('modifier',{quoi:this.on?'modifier allumé':'modifier éteint'})},
+ fermer(){const p=$('edPan');if(p)p.remove();document.querySelectorAll('.edMarque').forEach(e=>e.remove());this.sel=null},
+ // ---------- clic sur la partition ----------
+ portees(){const svg=MZ.svg;if(!svg)return[];return[...svg.querySelectorAll('g.st')].map(g=>{const r=g.getBoundingClientRect();return{sy:g.getAttribute('data-sy'),sf:+g.getAttribute('data-sf'),top:r.top,bot:r.bottom,left:r.left,right:r.right}})},
+ ou(cx,cy){// la portée sous le clic, et si le clic est au-dessus de la première portée d'un système (place d'un accord)
+  const P=this.portees();let best=null;P.forEach(s=>{const sp=(s.bot-s.top)/4;if(cx<s.left-20||cx>s.right+20)return;const d=cy<s.top-sp*4?Infinity:cy<s.top?s.top-cy:cy>s.bot?cy-s.bot:0;if(d<sp*4&&(!best||d<best.d))best={s:s,d:d,sp:sp}});
+  if(best)return{st:best.s.sf,sy:best.s.sy,dessus:best.s.sf===0&&cy<best.s.top+best.sp*0.5&&cy>best.s.top-best.sp*7,sp:best.sp};
+  const t=P.filter(s=>s.sf===0&&cy<s.top&&cy>s.top-((s.bot-s.top)/4)*11&&cx>=s.left-20&&cx<=s.right+20).sort((a,b)=>(a.top-cy)-(b.top-cy))[0];return t?{st:0,sy:t.sy,dessus:true,sp:(t.bot-t.top)/4}:null},
+ qDe(j){const P=this.orig(this.entree(MZ.id)),n=MZ.data.notes[j],t=MZ.data.tonT||0,noire=P.noire>0?P.noire:.75;return{q:Math.round(n[4]/noire*48)/48,p:n[1]-t,part:n[2],t:t,n:n}},
+ clic(e){if(MZ.glisse&&performance.now()-MZ.glisse<400)return;if(this.busy)return;const pan=$('edPan');if(pan&&pan.contains(e.target))return;this.fermer();
+  // un clic sur un accord écrit ouvre son panneau
+  const ac=MZ.svg&&[...MZ.svg.querySelectorAll('g.ac')].find(g=>{const r=g.getBoundingClientRect();return e.clientX>=r.left-6&&e.clientX<=r.right+6&&e.clientY>=r.top-6&&e.clientY<=r.bottom+6});
+  if(ac&&ac.getAttribute('data-q')!==null){this.accordSur(+ac.getAttribute('data-q'),ac,e.clientX,e.clientY);return}
+  const o=this.ou(e.clientX,e.clientY),j=MZ.noteAt(e.clientX,e.clientY);
+  const surTete=document.elementsFromPoint(e.clientX,e.clientY).some(el=>el.closest&&el.closest('g.nh'));
+  if(j!==null&&j!==undefined&&(!(o&&o.dessus)||surTete)){const a=this.qDe(+j);const st=o&&o.st!==undefined?o.st:a.part;this.note({q:a.q,st:st,p:a.p,part:a.part,t:a.t,j:+j},e.clientX,e.clientY);return}
+  if(o&&o.dessus){this.accordIci(e.clientX,o.sy,e.clientY);return}},
+ accordSur(q,g,cx,cy){const P=this.orig(this.entree(MZ.id)),no=P.noire>0?P.noire:.75,d=MZ.data,t=d.tonT||0,S=this.sourceIdx;let j=-1,b=-1;d.notes.forEach((n,i)=>{const qq=n[4]/no;if(qq<=q+1e-3&&(b<0||qq>=b-1e-6)){b=qq;j=i}});
+  const src=S&&(S.harm.find(h=>Math.abs(h.q-q)<1e-4)||S.notes.find(x=>Math.abs(x.q-q)<1e-4));const sy=g.closest('g.system');
+  const c=document.createElement('div');c.className='edMarque edPlace';document.body.appendChild(c);const r=g.getBoundingClientRect();Object.assign(c.style,{left:(r.left-8)+'px',top:(r.top-6)+'px',width:(r.width+16)+'px',height:(r.height+12)+'px'});c.dataset.q=q;
+  this.accord({q:q,t:t,mes:j>=0?(d.mesures[d.notes[j][0]]||0)+1:1,temps:src?this.temps(src.qm,src.bl):''},cx,cy)},
+ accordIci(cx,sy,cy){const svg=MZ.svg,heads=[...svg.querySelectorAll('g.nh[data-n][data-sy="'+sy+'"]')].map(g=>{const r=g.getBoundingClientRect();return{j:+g.getAttribute('data-n'),x:r.left+r.width/2}}).sort((a,b)=>Math.abs(a.x-cx)-Math.abs(b.x-cx));if(!heads.length)return;
+  const a=this.qDe(heads[0].j);this.accord({q:a.q,t:a.t,mes:(MZ.data.mesures[a.n[0]]||0)+1},cx,cy)},
+ panneau(cx,cy,html,w){const d=document.createElement('div');d.id='edPan';d.className='edPan';d.innerHTML=html;const W=Math.min(w||640,innerWidth-16);d.style.width=W+'px';d.style.left='-9999px';d.style.top='0px';document.body.appendChild(d);
+  // le panneau s'ouvre là où il cache le moins de musique, jamais sur la note touchée : la moitié de l'écran sans elle d'abord
+  const sb=$('scoreBox').getBoundingClientRect(),top=Math.max(sb.top,0),bot=Math.min(sb.bottom,innerHeight),H=d.offsetHeight,enHaut=cy<(top+bot)/2;
+  const R=[...(MZ.svg?MZ.svg.querySelectorAll('g.st,g.nh,g.ac'):[])].map(g=>g.getBoundingClientRect()).filter(r=>r.bottom>top&&r.top<bot);
+  const cache=(x,y)=>R.reduce((t,r)=>t+Math.max(0,Math.min(x+W,r.right)-Math.max(x,r.left))*Math.max(0,Math.min(y+H,r.bottom)-Math.max(y,r.top)),0);
+  const fond=R.length?Math.max(...R.map(r=>r.bottom)):top,xs=[cx-8,cx-W/2,cx-W+8,8,innerWidth-W-8].map(x=>Math.max(8,Math.min(innerWidth-W-8,x))),ys=(enHaut?[fond+12,bot-H-10,top+10]:[top+10,bot-H-10]).filter(y=>y+H<=innerHeight-6);if(!ys.length)ys.push(enHaut?innerHeight-H-6:top+10);let best=null;
+  ys.forEach((y,iy)=>xs.forEach((x,ix)=>{y=Math.max(8,y);const touche=cx>=x-6&&cx<=x+W+6&&cy>=y-6&&cy<=y+H+6,sc=(touche?1e12:0)+cache(x,y)+iy*2000+ix*50;if(!best||sc<best.sc)best={x:x,y:y,sc:sc}}));
+  d.style.left=best.x+'px';d.style.top=best.y+'px';d.addEventListener('click',e=>e.stopPropagation());return d},
+ // ---------- marques posées sur la partition (elles suivent le défilement) ----------
+ boite(m){const sv=MZ.svg;if(!sv)return null;if(m.dataset.j!==undefined){const g=sv.querySelector('g.nh[data-n="'+m.dataset.j+'"]');if(!g)return null;const r=g.getBoundingClientRect();
+   if(m.dataset.place){const st=sv.querySelector('g.st[data-sf="0"][data-sy="'+m.dataset.place+'"]'),t=st?st.getBoundingClientRect().top:r.top;return{left:r.left-10,top:t-64,width:96,height:42}}return{left:r.left-7,top:r.top-7,width:r.width+14,height:r.height+14}}
+  if(m.dataset.q!==undefined){const g=[...sv.querySelectorAll('g.ac')].find(x=>Math.abs(+x.getAttribute('data-q')-(+m.dataset.q))<1e-4);if(!g)return null;const r=g.getBoundingClientRect();return{left:r.left-6,top:r.top-4,width:r.width+12,height:r.height+8}}return null},
+ placer(m){const b=this.boite(m);if(!b){m.style.display='none';return}m.style.display='';Object.assign(m.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px'})},
+ replacer(){document.querySelectorAll('.edMarque').forEach(m=>this.placer(m))},
+ marque(o,cls){const c=document.createElement('div');c.className='edMarque '+(cls||'');for(const k in o)c.dataset[k]=o[k];document.body.appendChild(c);this.placer(c);return c},
+ // ---------- le panneau d'une note ----------
+ infos(a){const P=this.orig(this.entree(MZ.id)),S=this.sourceIdx,n=MZ.data.notes[a.j],cur=S&&this.trouve(S,a);const nom=this.nomNote(n[6],n[7]),mes=(MZ.data.mesures[n[0]]||0)+1;
+  const st=cur?cur.st:a.st,partie=((P&&P.parties)||[])[st]||'';let voix='';
+  if(cur){const moy=L=>L.reduce((x,y)=>x+y.p,0)/L.length,mien=S.notes.filter(x=>x.mel===cur.mel&&x.st===cur.st&&x.v===cur.v&&x.p!==null),aut=S.notes.filter(x=>x.mel===cur.mel&&x.st===cur.st&&x.v!==cur.v&&x.p!==null);if(aut.length&&mien.length)voix=moy(mien)>=moy(aut)?'la voix du haut':'la voix du bas'}
+  const ou='mesure '+mes+(partie?' ('+partie.toLowerCase()+(voix?', '+voix.replace(/^la /,''):'')+')':'');
+  return{P:P,S:S,n:n,cur:cur,nom:nom,mes:mes,partie:partie,voix:voix,ou:ou,temps:cur?this.temps(cur.qm,cur.bl):''}},
+ note(a,cx,cy){this.sel=a;this.marque({j:a.j});const I=this.infos(a),cur=I.cur,S=I.S,haut=this.nomMidi(I.n[1]+1,1),bas=this.nomMidi(I.n[1]-1,-1);
+  const ty=cur&&this.txt(cur.el,'type'),dots=cur?[...cur.el.children].filter(c=>c.tagName==='dot').length:0;
+  const lie=!!(cur&&[...cur.el.querySelectorAll('tie')].some(t=>t.getAttribute('type')==='start'));
+  const suiv=!!(cur&&S.notes.some(x=>x.st===cur.st&&x.v===cur.v&&x.p===cur.p&&Math.abs(x.q-(cur.q+cur.d/cur.div))<1e-4));
+  const coupe=!!(cur&&this.typeDe(cur.d/2,cur.div));const pourquoi=[];if(!coupe)pourquoi.push('« une note à côté » : cette note est trop courte pour être coupée en deux.');if(!lie&&!suiv)pourquoi.push('« lier à la suivante » : la note qui suit n’a pas la même hauteur.');
+  const B=(id,txt,tt,on,off)=>'<button data-ed="'+id+'"'+(on?' class="edOn"':'')+(off?' disabled':'')+' title="'+esc(tt)+'">'+txt+'</button>';
+  const h='<div class="t">Note · mesure '+I.mes+(I.temps?', '+I.temps:'')+' · '+esc(I.nom)+'</div><div class="s">'+esc(I.partie+(I.voix?', '+I.voix:''))+(I.partie?'.':'')+'</div>'
+   +'<div class="r"><span class="l">Hauteur</span>'+B('ht+','▲ plus haut','Monte la note d’un demi-ton (ici '+I.nom+' → '+haut+'). Elle s’écrit par la touche jouée, sans double dièse.')+B('ht-','▼ plus bas','Descend la note d’un demi-ton (ici '+I.nom+' → '+bas+').')+'</div>'
+   +'<div class="r"><span class="l">Durée</span>'+this.DUREES.map(([fr,t])=>B('du:'+t,fr,'Donne à la note la durée « '+fr+' ». Plus courte : un silence prend la place libérée. Plus longue : elle prend la place de ce qui la suit dans la mesure.',ty===t)).join('')+B('du:pt','pointée',dots?'Enlève le point de la note.':'Ajoute un point à la note (une fois et demie sa durée) : elle prend la place de ce qui la suit.',dots>0)+'</div>'
+   +'<div class="r"><span class="l">Ajouter</span>'+B('cote','une note à côté',coupe?'Ajoute une note après celle-ci, dans la même voix (elle prend la moitié de sa durée) ; tu choisis ensuite sa hauteur et sa durée.':'Grisé : cette note est trop courte pour être coupée en deux.',0,!coupe)+B('dessus','une note au-dessus','Ajoute une note au-dessus de celle-ci, au même moment (pour faire un accord) ; tu la changes ensuite avec plus haut / plus bas.')+'<span style="width:18px"></span>'+B('lie',lie?'délier de la suivante':'lier à la suivante',lie?'Enlève la liaison : la note suivante est de nouveau rejouée.':suiv?'Lie cette note à la suivante de même hauteur : elle n’est pas rejouée.':'Grisé : la note qui suit n’a pas la même hauteur.',0,!lie&&!suiv)+'</div>'
+   +'<div class="r">'+B('del','Enlever la note','Enlève cette note ; un silence de même durée prend sa place.')+'<span style="flex:1"></span>'+B('x','Fermer','Ferme sans rien changer.')+'</div>'
+   +(pourquoi.length?'<div class="s" style="margin-top:6px">'+pourquoi.map(esc).join('<br>')+'</div>':'');
+  const d=this.panneau(cx,cy,h,760);d.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>this.action(b.dataset.ed,a,I,ty,dots,haut,bas))},
+ temps(qm,bl){const k=Math.floor(qm/(bl||1)+1e-6)+1;return k+(k===1?'<sup>er</sup>':'<sup>e</sup>')+' temps'},
+ tempsTxt(qm,bl){const k=Math.floor(qm/(bl||1)+1e-6)+1;return k+(k===1?'er':'e')+' temps'},
+ fTon(){const n=((MZ.data&&MZ.data.tons)||{})[(MZ.data&&MZ.data.tonT)||0]||'';const M=['Do♭','Sol♭','Ré♭','La♭','Mi♭','Si♭','Fa','Do','Sol','Ré','La','Mi','Si','Fa♯','Do♯'],m=['La♭','Mi♭','Si♭','Fa','Do','Sol','Ré','La','Mi','Si','Fa♯','Do♯','Sol♯','Ré♯','La♯'];const base=n.split(' ')[0];const i=(/mineur/.test(n)?m:M).indexOf(base);return i<0?0:i-7},
+ nomMidi(h,dir){const e=this.epeler(((h%12)+12)%12,dir,this.fTon());return this.FR[e.s]+(e.a>0?'♯':e.a<0?'♭':'')},
+ nomNote(nn,al){return['Do','Ré','Mi','Fa','Sol','La','Si'][nn]+(al>0?'♯':al<0?'♭':'')},
+ action(k,a,I,ty,dots,haut,bas){if(k==='x'){this.fermer();return}const base={q:a.q,st:a.st,p:a.p},F=(o)=>this.faire(Object.assign(base,o));
+  if(k==='ht+')return F({k:'ht',d:1,txt:I.nom+' → '+haut+' '+I.ou});
+  if(k==='ht-')return F({k:'ht',d:-1,txt:I.nom+' → '+bas+' '+I.ou});
+  if(k.startsWith('du:')){let t=k.slice(3),d=0;if(t==='pt'){t=ty||'quarter';d=dots?0:1}const fr=(this.DUREES.find(x=>x[1]===t)||['?'])[0];return F({k:'du',type:t,dots:d,txt:I.nom+(k==='du:pt'?(d?' pointé':' sans point'):' en '+fr)+' '+I.ou})}
+  if(k==='cote')return F({k:'cote',txt:'note ajoutée à côté de '+I.nom+' '+I.ou});
+  if(k==='dessus')return F({k:'dessus',txt:'note ajoutée au-dessus de '+I.nom+' '+I.ou});
+  if(k==='lie')return F({k:'lie',txt:'liaison '+I.nom+' '+I.ou});
+  if(k==='del')return F({k:'del',txt:I.nom+' enlevé '+I.ou})},
+ // ---------- le panneau d'un accord ----------
+ accordIci(cx,sy,cy){const svg=MZ.svg,heads=[...svg.querySelectorAll('g.nh[data-n][data-sy="'+sy+'"]')].map(g=>{const r=g.getBoundingClientRect();return{j:+g.getAttribute('data-n'),x:r.left+r.width/2}}).sort((a,b)=>Math.abs(a.x-cx)-Math.abs(b.x-cx));if(!heads.length)return;
+  const a=this.qDe(heads[0].j),S=this.sourceIdx,src=S&&S.notes.find(x=>Math.abs(x.q-a.q)<1e-4);this.marque({j:heads[0].j,place:sy},'edPlace');
+  this.accord({q:a.q,t:a.t,mes:(MZ.data.mesures[a.n[0]]||0)+1,temps:src?this.temps(src.qm,src.bl):''},cx,cy)},
+ accord(a,cx,cy){const S=this.sourceIdx,ex=S&&S.harm.find(h=>Math.abs(h.q-a.q)<1e-4),t=a.t||0,bem=this.fTon()<0;
+  const NOTES=[['Do',0],['Ré',2],['Mi',4],['Fa',5],['Sol',7],['La',9],['Si',11]],etat={b:null,a:0,q:ex?ex.qual:''};
+  if(ex){const pc=(ex.pc+t+120)%12;if([0,2,4,5,7,9,11].includes(pc))etat.b=pc;else if(bem){etat.b=(pc+1)%12;etat.a=-1}else{etat.b=pc-1;etat.a=1}}
+  const B=(g,v,txt,on)=>'<button data-g="'+g+'" data-v="'+v+'"'+(on?' class="edOn"':'')+'>'+txt+'</button>';
+  const nomEx=ex?this.nomAcc(ex.pc+t,ex.qual,bem?-1:1):'',ici='mesure '+a.mes;
+  const dessin=()=>{const pcx=etat.b===null?null:(etat.b+etat.a+12)%12,nom=pcx===null?'—':this.nomAcc(pcx,etat.q,etat.a<0?-1:1);
+   return'<div class="t">Accord · '+ici+(a.temps?', '+a.temps:'')+'</div><div class="s">'+(ex?'Il y a « '+esc(nomEx)+' ». Change-le ou enlève-le : il est écrit en français et suit le ton.':'Il n’y en a pas ici. Choisis-le : il sera écrit en français et suivra le ton.')+'</div>'
+    +'<div class="r"><span class="l">Note</span>'+NOTES.map(([n,v])=>B('b',v,n,etat.b===v)).join('')+'</div>'
+    +'<div class="r"><span class="l">Altération</span>'+B('a',0,'aucune',etat.a===0)+B('a',1,'♯',etat.a===1)+B('a',-1,'♭',etat.a===-1)+'</div>'
+    +'<div class="r"><span class="l">Sorte</span>'+this.SORTES.map(([v,n])=>B('q',v,n,etat.q===v)).join('')+'</div>'
+    +'<div class="r"><span class="l">Aperçu</span><span class="ap">'+esc(nom)+'</span><span style="flex:1"></span>'+(ex?'<button data-ok="del" title="Enlève « '+esc(nomEx)+' » et redessine le morceau.">Enlever l’accord</button>':'')+'<button data-ok="x" title="Ferme sans rien changer.">Fermer</button><button data-ok="1" class="pr"'+(pcx===null?' disabled':'')+' title="'+(pcx===null?'Grisé : choisis d’abord la note de l’accord.':'Écrit « '+esc(nom)+' » au-dessus de la '+ici+' et redessine le morceau (1 à 3 secondes, ses 7 tons aussi).')+'">'+(ex?'Changer l’accord':'Poser l’accord')+'</button></div>'
+    +(pcx===null?'<div class="s" style="margin-top:6px">« Poser l’accord » attend la note de l’accord.</div>':'')};
+  const d=this.panneau(cx,cy,dessin(),ex?640:560);const lier=()=>{d.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g,v=b.dataset.v;etat[g]=g==='q'?v:+v;d.innerHTML=dessin();lier()});
+   d.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const k=b.dataset.ok;if(k==='x')return this.fermer();if(k==='del')return this.faire({k:'acc',q:a.q,pc:null,txt:'accord '+nomEx+' enlevé '+ici});if(etat.b===null)return;const pcx=(etat.b+etat.a+12)%12,nom=this.nomAcc(pcx,etat.q,etat.a<0?-1:1);this.faire({k:'acc',q:a.q,pc:(pcx-t+120)%12,qual:etat.q,txt:'accord '+(ex?nomEx+' → '+nom+' '+ici:nom+' posé '+ici)})})};lier()},
+ // ---------- un geste : gardé, puis le morceau redessiné ----------
+ async faire(a){const P=this.orig(this.entree(MZ.id));if(!P)return;const o=this.lire(P.id);o.ops.push(a);
+  // le geste est d'abord essayé : s'il ne peut pas se faire, rien n'est gardé
+  const src=await gunzip(P.sourceGz),r=this.rejouer(src,o.ops);const moi=r.rates.find(x=>x.indexOf(o.ops.length+' : ')===0);if(moi){this.fermer();this.dire('Pas fait : '+moi.split(' : ').slice(1).join(' : ')+'.','Rien n’a changé.');return}
+  this.ecrire(P.id,o);JRN.add('modifier',{quoi:a.txt,morceau:P.titre});await this.refaire(a.txt,a)},
+ async annuler(){const P=this.orig(this.entree(MZ.id));if(!P)return;const o=this.lire(P.id);const a=o.ops.pop();if(!a)return;this.ecrire(P.id,o);JRN.add('modifier',{quoi:'annulé : '+a.txt,morceau:P.titre});await this.refaire('annulé : '+a.txt)},
+ async toutEffacer(){const P=this.orig(this.entree(MZ.id));if(!P)return;this.ecrire(P.id,{ops:[]});try{await IDB.del('edit:'+P.id)}catch(e){}JRN.add('modifier',{quoi:'retour à l’original',morceau:P.titre});await this.refaire('retour à l’original')},
+ async refaire(quoi,a){const id=MZ.id,P=this.orig(this.entree(id)),avant=MZ.data&&MZ.data.notes?(this.entree(id)._orig?this.entree(id).notes:P.notes):null,k=MZ.k;this.busy=true;this.fermer();this.dire('Je redessine le morceau…','1 à 3 secondes, ses 7 tons aussi.');
+  const i=MZ.list.findIndex(x=>x.id===id);if(i>=0)MZ.list[i]=P;await this.preparer(id);const apres=(this.entree(id)||P).notes;
+  if(avant&&apres&&avant!==apres)this.reancrer(id,avant,apres);try{PUP.key=null}catch(e){}MZ.garde=k;await MZ.open(id);this.busy=false;this.fini=(this.fini||0)+1;
+  if(BC)BC.postMessage('morceaux');this.dire(quoi?'Fait : '+quoi+'.':'','« Annuler » défait ce changement.');setTimeout(()=>{if(this.on&&!$('edPan'))this.consigne()},4000);
+  // le changement entouré en vert : la note changée, ou l'accord posé
+  if(a&&a.k==='acc'&&a.pc!==null)this.marque({q:a.q},'edChgT');
+  else if(a&&a.k!=='del'&&a.k!=='acc'){const p=a.p2!==undefined?a.p2:a.p,q=a.q2!==undefined?a.q2:a.q,t=MZ.data.tonT||0,no=(P.noire>0?P.noire:.75);const j=MZ.data.notes.findIndex(n=>Math.abs(n[4]/no-q)<1e-3&&n[1]-t===p);if(j>=0)this.marque({j:j},'edChg')}},
+ // les annotations et la répartition des mains suivent leurs notes quand le morceau change
+ reancrer(id,av,ap){const k=n=>Math.round(n[4]*1000)+':'+n[1],M=new Map();ap.forEach((n,i)=>{if(!M.has(k(n)))M.set(k(n),i)});
+  const map=i=>{const n=av[i];if(!n)return i;if(M.has(k(n)))return M.get(k(n));let b=-1,bd=Infinity;ap.forEach((m,j)=>{const d=Math.abs(m[4]-n[4])*100+(m[2]===n[2]?0:5)+Math.abs(m[1]-n[1])*0.01;if(d<bd){bd=d;b=j}});return b<0?i:b};
+  try{const L=ANN.all[id];if(L){L.forEach(m=>{if(typeof m.a==='number')m.a=map(m.a);if(typeof m.b==='number')m.b=map(m.b)});ANN.save()}}catch(e){}
+  try{const key=LSM+id+'.mains',o=JSON.parse(localStorage.getItem(key)||'null');if(o&&o.n===av.length){const h={},f={};for(const x in o.h||{})h[map(+x)]=o.h[x];for(const x in o.f||{})f[map(+x)]=o.f[x];o.h=h;o.f=f;o.n=ap.length;lsPut(key,JSON.stringify(o))}}catch(e){}},
+ async lireSource(){const P=this.orig(this.entree(MZ.id));this.sourceIdx=null;if(!P||!P.sourceGz)return;try{const src=await gunzip(P.sourceGz),o=this.lire(P.id);const r=this.rejouer(src,o.ops);this.sourceIdx=this.index(this.doc(r.xml))}catch(e){}}
+};
+IDB.get=async function(id){const db=await this.open();return new Promise((res,rej)=>{const q=db.transaction('morceaux').objectStore('morceaux').get(id);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})};
+IDB.del=async function(id){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('morceaux','readwrite');tx.objectStore('morceaux').delete(id);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})};
+{const all0=IDB.all.bind(IDB);IDB.all=async()=>(await all0()).filter(x=>!String(x.id).startsWith('edit:'))}
+{const op=MZ.open;MZ.open=async function(id,...a){ED.fermer();await ED.preparer(id||cfg.morceau);const r=await op.call(this,id,...a);await ED.lireSource();ED.bouton();ED.ligne();if(ED.on&&!ED.modifiable(ED.entree(this.id))){ED.on=false;ED.bouton()}return r}}
+$('scoreSvg').addEventListener('click',e=>{if(!ED.on||cfg.mode!=='morceau'||!MZ.svg)return;e.stopImmediatePropagation();e.preventDefault();ED.clic(e)},true);
+new MutationObserver(()=>{ED.bouton();ED.ligne();if(ED.on&&ANN.on){ED.on=false;ED.fermer();ED.bouton()}}).observe($('mzAnn'),{attributes:true,attributeFilter:['hidden','aria-pressed']});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('edPan'))ED.fermer()});
+document.addEventListener('scroll',()=>{if(document.querySelector('.edMarque'))ED.replacer()},true);addEventListener('resize',()=>{if(document.querySelector('.edMarque'))ED.replacer()});
+// lecture seule, pour les bancs : ce que montre la page
+ED.etat=()=>({data:MZ.data,id:MZ.id,svg:MZ.svg,entree:ED.entree(MZ.id),pup:PUP.key});
+window.ED=ED;$('mzTonP').addEventListener('click',()=>TON.change(1));
 {const rc=MZ.renderControls;MZ.renderControls=function(...a){const r=rc.apply(this,a);TON.ui();return r}}
 $('mzSet').addEventListener('click',()=>{const vis=cfg.mzSet&&!(MZ.part&&MZ.part.fold);if(vis)cfg.mzSet=false;else{cfg.mzSet=true;if(MZ.part)MZ.part.fold=false}const sv=cfg.mode==='morceau'&&cfg.mzSet&&!(MZ.part&&MZ.part.fold);$('mzSet').setAttribute('aria-pressed',sv?'true':'false');$('mzRow').hidden=!sv;setTimeout(save,0)});
 $('mzRep').addEventListener('click',()=>MZ.partStart());$('mzJrn').addEventListener('click',()=>JRN.exporter());$('mzRepEnd').addEventListener('click',()=>MZ.partEnd(true));$('mzRepClear').addEventListener('click',()=>MZ.partClear());

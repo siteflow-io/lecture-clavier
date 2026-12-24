@@ -1,0 +1,4 @@
+verovio-toolkit-wasm.js — Verovio 6.5.0 (RISM Digital Center), fichier d'origine, non modifié.
+Sert au bouton « Modifier » : quand tu changes une note ou un accord, il redessine le morceau dans la page.
+Licence : GNU Lesser General Public License, version 3 (LGPL-3.0) — https://www.gnu.org/licenses/lgpl-3.0.html
+Code source : https://github.com/rism-digital/verovio (paquet npm « verovio » 6.5.0).
