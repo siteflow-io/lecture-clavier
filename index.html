@@ -43,7 +43,7 @@ button[aria-pressed="true"]{background:var(--accbg);color:var(--accfg);border-co
 #annBar{position:absolute;z-index:6;background:#ffffff;color:#1f1e1c;border:1px solid #c9c7bf;border-radius:10px;padding:8px;box-shadow:0 3px 12px rgba(0,0,0,.18);font-size:13px;max-width:360px}
 #annBar .t{font-weight:600;margin-bottom:6px}#annBar .r{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:6px}
 #annBar button{padding:3px 9px;font-size:13px;background:#fff;color:#1f1e1c;border-color:#c9c7bf}#annBar button[aria-pressed="true"]{background:#E6F1FB;color:#0C447C;border-color:#185FA5}#annBar input{font-size:13px;padding:3px 6px;background:#fff;color:#1f1e1c;border:1px solid #c9c7bf;border-radius:6px}
-.annots-cachees g.annots{display:none}html.annoter #scoreSvg{cursor:crosshair}#mzAnn[aria-pressed="true"]{background:#E6F1FB;color:#0C447C;border-color:#185FA5}
+.annots-cachees g.annots{display:none}html.annoter #scoreSvg{cursor:crosshair}html.annoter #scoreSvg text[data-syl]{cursor:text}#mzAnn[aria-pressed="true"]{background:#E6F1FB;color:#0C447C;border-color:#185FA5}
 #scoreBox g.nh.ok path{fill:#1D9E75!important}
 #scoreBox g.nh.bad path{fill:#D85A30!important}
 #pageInfo{max-width:420px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--muted)}
@@ -373,7 +373,7 @@ body:not(.mz) #mzBar{display:none!important}
 <p>Le nom de la note que tu as jouée s'affiche en rouge, avec une phrase qui dit l'écart : combien de crans trop haut ou trop bas, ou la bonne note à la mauvaise octave. Après deux fautes, la bonne touche s'allume en orange sur le clavier.</p>
 <h3>Tes statistiques</h3>
 <p>Tout est enregistré dans ce navigateur, sur cet ordinateur : temps et fautes par note dans les exercices, par mesure dans chaque morceau. L'option « Insister sur mes notes lentes » fait revenir plus souvent tes notes lentes.</p>
-<p class="small" id="version">Version du 24/12/2026, 14 h 52.</p>
+<p class="small" id="version">Version du 24/12/2026, 15 h 48.</p>
 <div class="row" style="margin-top:12px"><span style="flex:1"></span><button id="helpClose" title="Ferme l'aide et revient à ce que tu faisais.">Fermer</button></div>
 </div></div>
 
@@ -893,7 +893,7 @@ if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen()
 async build(){if(this.pdf)return this.buildPdf();const p=MZ.data;if(!p)return;if(p.loin&&!p.svg&&!await MZ.gravures(p))return;const port=innerHeight>innerWidth&&!!p.svgP,key=p.id+(p.tonT?'@'+p.tonT:'')+(port?':portrait':':normal');
 const prep=key!==this.key;if(prep){this.B=[];this.say('Préparation de la partition…',0);let txt;try{txt=await gunzip(port?p.svgP:p.svg)}catch(e){this.say('Ce navigateur ne sait pas ouvrir la partition.',0);return}if(!this.on)return;
 // la partition entière sert de modèle (mesurée une fois, puis cachée) ; les pages en sont tirées
-const h=$('pupA');h.innerHTML=txt;const s=h.querySelector('svg');s.removeAttribute('width');s.removeAttribute('height');s.setAttribute('preserveAspectRatio','xMidYMin meet');s.style.visibility='hidden';this.tpl=s;this.cover=null;this.cur=null;this.pgs=[];
+const h=$('pupA');h.innerHTML=txt;const s=h.querySelector('svg');s.removeAttribute('width');s.removeAttribute('height');s.setAttribute('preserveAspectRatio','xMidYMin meet');s.style.visibility='hidden';this.tpl=s;try{ANN.tagSyl(s)}catch(e){}this.cover=null;this.cur=null;this.pgs=[];
 this.key=key;this.port=port;this.y=null;await new Promise(r=>requestAnimationFrame(()=>r()));if(!this.on)return;this.geom();s.style.display='none'}
 this.blocks();this.pages();this.i=this.iOf(this.am);this.y=null;this.show();if(/Préparation/.test($('pupHint').textContent))this.say('',0)},
 svg(){return this.cur||null},
@@ -1330,7 +1330,7 @@ placePanel(){const P=$('pupCam'),bar=$('pupBar');if(bar.style.bottom==='6px'){P.
 const LSA='lectureClavier.annot';
 const ANN={on:false,all:{},sel:null,pending:null,undo:[],
 COUL:{r:'#D0312D',b:'#1F5FBF',v:'#1E8E3E'},NOMC:{r:'rouge',b:'bleu',v:'vert'},DOIGT:'#C2410C',
-NOMT:{entoure:'Entouré',souligne:'Souligné',surligne:'Surligné',texte:'Texte',doigte:'Doigté',resp:'Respiration'},
+NOMT:{entoure:'Entouré',souligne:'Souligné',surligne:'Surligné',texte:'Texte',doigte:'Doigté',resp:'Respiration',libre:'Écrit',paroles:'Paroles'},
 load(){try{const o=JSON.parse(localStorage.getItem(LSA)||'{}');this.all=o&&typeof o==='object'?o:{}}catch(e){this.all={}}},
 save(){lsPut(LSA,JSON.stringify(this.all))},
 list(){return(MZ.id&&this.all[MZ.id])||[]},
@@ -1338,7 +1338,36 @@ setList(L){if(!MZ.id)return;if(L.length)this.all[MZ.id]=L;else delete this.all[M
 // la consigne s'écrit sous la partition, à la place de « Joue la note en bleu » (une ligne qui ne bouge pas : la partition ne saute pas entre deux touchers)
 dire(a,b){if(!this.avant)this.avant=[$('big').textContent,$('big').className,$('fb1').textContent,$('fb2').textContent];$('big').textContent='';$('big').className='';$('fb1').textContent=a;$('fb2').textContent=b||''},
 rendre(){const A=this.avant;this.avant=null;if(!A)return;$('big').textContent=A[0];$('big').className=A[1];$('fb1').textContent=A[2];$('fb2').textContent=A[3]},
-consigne(){this.dire('Annoter : touche la première note du passage.','Puis la dernière. Pour changer une marque déjà posée, touche-la.')},
+consigne(){this.dire('Annoter : touche la première note du passage — ou un blanc pour y écrire, ou un mot des paroles pour changer sa ligne.','Puis la dernière. Pour changer une marque déjà posée, touche-la.')},
+// les paroles gravées (24/12) : chaque syllabe reçoit son numéro dans l'ordre de lecture (ligne par ligne, de gauche à droite) — le même dans les 7 tons et au pupitre,
+// qui copie ses pages de la gravure numérotée ; data-tu : un trait d'union la suit. Pas de paroles (moins de 4 syllabes) : rien n'est numéroté.
+tagSyl(sv){if(!sv||sv.dataset.syl)return;sv.dataset.syl='1';const tr=el=>{const g=el.parentNode,m=g&&g.getAttribute&&/translate\(\s*([-\d.]+)[ ,]+([-\d.]+)/.exec(g.getAttribute('transform')||'');return m?[+m[1],+m[2]]:null};
+ const T=[...sv.querySelectorAll('text[font-family="serif"]')].filter(t=>!t.closest('g.ac')&&!/^[\s\d=♩.,:;()]*$/.test(t.textContent));const cnt={};T.forEach(t=>{const f=t.getAttribute('font-size');cnt[f]=(cnt[f]||0)+1});
+ const fs=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];let L=T.filter(t=>t.getAttribute('font-size')===fs).map(t=>({t:t,p:tr(t)})).filter(o=>o.p);if(L.length<4)return;
+ // une ligne de paroles a au moins 3 syllabes, et la partition au moins 8 (sinon : indications « (I) », « Pedal »… ; ce ne sont pas des paroles)
+ let ys=[];L.forEach(o=>{if(!ys.some(y=>Math.abs(y-o.p[1])<0.05))ys.push(o.p[1])});ys=ys.filter(y=>L.filter(o=>Math.abs(y-o.p[1])<0.05).length>=3).sort((a,b)=>a-b);
+ L=L.filter(o=>ys.some(y=>Math.abs(y-o.p[1])<0.05));if(L.length<8)return;L.forEach(o=>{o.ln=ys.findIndex(y=>Math.abs(y-o.p[1])<0.05)});L.sort((a,b)=>a.ln-b.ln||a.p[0]-b.p[0]);
+ const H=[...sv.querySelectorAll('rect')].map(r=>({r:r,p:tr(r)})).filter(o=>o.p&&+o.r.getAttribute('height')<0.2&&+o.r.getAttribute('width')<1.5&&ys.some(y=>Math.abs(y-o.p[1])<0.05));
+ L.forEach((o,k)=>{o.t.setAttribute('data-syl',k);o.t.setAttribute('data-ln',o.ln);o.t.setAttribute('data-o',o.t.textContent);const n=L[k+1];if(n&&n.ln===o.ln&&H.some(h=>Math.abs(h.p[1]-o.p[1])<0.05&&h.p[0]>o.p[0]&&h.p[0]<n.p[0]))o.t.setAttribute('data-tu','1')})},
+// les syllabes changées par Paul, à la place des gravées : centrées sur la place de l'ancienne, en bleu ; les autres, comme gravées
+appParoles(sv){const m=this.list().find(x=>x.t==='paroles'),M=(m&&m.map)||{};sv.querySelectorAll('text[data-syl]').forEach(t=>{const k=t.getAttribute('data-syl'),o=t.getAttribute('data-o'),v=M[k],sp=t.querySelector('tspan')||t;
+ if(v!==undefined&&v!==o){if(!t.dataset.w0)t.dataset.w0=this.larg(o,'100px serif',+t.getAttribute('font-size')).toFixed(3);sp.textContent=v;t.setAttribute('text-anchor','middle');t.setAttribute('x',(+t.dataset.w0/2).toFixed(3));t.setAttribute('fill','#185FA5')}
+ else if(t.getAttribute('text-anchor')==='middle'){sp.textContent=o;t.setAttribute('text-anchor','start');t.removeAttribute('x');t.setAttribute('fill','currentColor')}})},
+// une ligne de paroles de la partition de l'écran : ses syllabes dans l'ordre, telles que gravées (o) et telles qu'affichées (v)
+ligne(ln){const m=this.list().find(x=>x.t==='paroles'),M=(m&&m.map)||{};return[...MZ.svg.querySelectorAll('text[data-ln="'+ln+'"]')].map(t=>({k:+t.getAttribute('data-syl'),o:t.getAttribute('data-o'),tu:t.getAttribute('data-tu')==='1'})).sort((a,b)=>a.k-b.k).map(x=>Object.assign(x,{v:M[x.k]!==undefined?M[x.k]:x.o}))},
+coupe(v){return String(v||'').split(/[\s-]+/).filter(Boolean)},
+// la syllabe sous le doigt (par sa place : un calque de la page peut se trouver au-dessus de la gravure)
+sylAt(cx,cy){const sv=MZ.svg;if(!sv)return null;let t0=null;sv.querySelectorAll('text[data-syl]').forEach(t=>{const r=t.getBoundingClientRect();if(r.width&&cx>=r.left-2&&cx<=r.right+2&&cy>=r.top-2&&cy<=r.bottom+2)t0=t});return t0},
+setParoles(ln,vals){const T=this.ligne(ln);if(vals.length!==T.length)return;const L0=this.list(),L=L0.map(x=>x.t==='paroles'?Object.assign({},x,{map:Object.assign({},x.map)}):x);let m=L.find(x=>x.t==='paroles');
+ if(!m){m={id:'paroles',t:'paroles',a:0,b:0,parts:[0],c:'b',txt:'',map:{},ts:Date.now()};L.push(m)}let n=0;T.forEach((x,i)=>{const v=vals[i];if(v===x.o)delete m.map[x.k];else m.map[x.k]=v;if(v!==x.v)n++});m.ts=Date.now();
+ if(!Object.keys(m.map).length)L.splice(L.indexOf(m),1);this.undo.push({k:'lot',L:L0,piece:MZ.id});this.setList(L);this.hideBar();this.refresh();syncUI();if(this.on)this.consigne();JRN.add('annotation',{quoi:'paroles changées',ligne:ln+1,syllabes:n})},
+// toucher un blanc : le texte se posera là, accroché à la note la plus proche (décalage compté en interlignes : il suit les tons et le pupitre)
+ecrireIci(cx,cy){const sv=MZ.svg;if(!sv||!MZ.hp)return;const ctm=sv.getScreenCTM();if(!ctm)return;const pt=sv.createSVGPoint();pt.x=cx;pt.y=cy;const u=pt.matrixTransform(ctm.inverse()),V=this.vueMain(),sp=V.sp;let best=null,bd=Infinity;
+ Object.keys(MZ.hp).forEach(j=>{const b=(V.box(j)||[])[0];if(!b)return;const dd=Math.hypot((b.x+b.x2)/2-u.x,(b.y+b.y2)/2-u.y);if(dd<bd){bd=dd;best=+j}});if(best===null)return;const b=V.box(best)[0];
+ this.libreP={j:best,dx:(u.x-b.x)/sp,dy:(u.y-b.y)/sp};this.drawMain();this.dire('Écris ton texte dans la case.','Il se posera là où tu as touché (le rond). Échap ou « Abandonner » : rien n\'est posé.');this.bar('ecrire',cx,cy);setTimeout(()=>{const i=$('annLib');if(i)i.focus()},0)},
+addLibre(txt){const P=this.libreP,d=MZ.data;if(!P||!d)return;const m={id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:'libre',a:P.j,b:P.j,parts:[d.notes[P.j][2]],c:cfg.annC||'r',txt:txt,dx:+P.dx.toFixed(3),dy:+P.dy.toFixed(3),ts:Date.now()};
+ const L=this.list().slice();L.push(m);this.libreP=null;this.hideBar();this.setList(L);this.undo.push({k:'add',id:m.id,piece:MZ.id});this.refresh();syncUI();if(this.on)this.consigne();JRN.add('annotation',{quoi:'texte écrit',mesure:d.mesures[d.notes[P.j][0]]+1,texte:txt})},
+texteLibre(id,txt){const L0=this.list(),L=L0.map(x=>x.id===id?Object.assign({},x,{txt:txt}):x);this.undo.push({k:'lot',L:L0,piece:MZ.id});this.setList(L);this.hideBar();this.refresh();syncUI();JRN.add('annotation',{quoi:'texte changé',texte:txt})},
 // les notes d'une marque : celles des portées touchées (la portée de la première note et celle de la dernière), entre les deux moments
 notesOf(m){const d=MZ.data;if(!d||!d.notes[m.a]||!d.notes[m.b])return[];const ma=Math.min(d.notes[m.a][0],d.notes[m.b][0]),mb=Math.max(d.notes[m.a][0],d.notes[m.b][0]),P=m.parts||[d.notes[m.a][2]],out=[];
 d.notes.forEach((n,j)=>{if(n[0]>=ma&&n[0]<=mb&&P.indexOf(n[2])>=0)out.push(j)});return out},
@@ -1359,13 +1388,15 @@ vuePup(sv,y0,y1){const d=MZ.data,sp=PUP.sp||1,st=j=>PUP.stf&&d.notes[j]&&PUP.stf
 // derrière les notes : cadres, soulignés, fluo ; dans le blanc au-dessus de la portée : texte, doigté, respiration (avec un liseré blanc)
 // texte et doigté : la place la plus proche au-dessus de la portée où rien n'est gravé (comme les noms des notes) ; sinon, où il n'y a que hampes, barres ou liaisons
 // vise : la note ou le passage en train d'être choisi, en pointillé
-draw(V,vise){const sv=V.sv;if(!sv)return;sv.querySelectorAll('g.annots').forEach(g=>g.remove());const L=this.list();if(!L.length&&vise==null)return;
+draw(V,vise){const sv=V.sv;if(!sv)return;if(V.y0===undefined)this.tagSyl(sv);this.appParoles(sv);sv.querySelectorAll('g.annots').forEach(g=>g.remove());const L=this.list();if(!L.length&&vise==null&&!(this.libreP&&V.y0===undefined))return;
 const NS='http://www.w3.org/2000/svg',back=document.createElementNS(NS,'g'),front=document.createElementNS(NS,'g');back.setAttribute('class','annots');front.setAttribute('class','annots annots-devant');
 const sp=V.sp,y0=V.y0,y1=V.y1,inY=s=>y0===undefined||(s.y2>y0&&s.y<y1),f=v=>(+v).toFixed(3),halo='stroke="#ffffff" stroke-width="'+f(0.45*sp)+'" paint-order="stroke" stroke-linejoin="round"',occ=[];let hb='',hf='';
 const place=(j,b,x0,w,fs)=>{const s=V.stf(j,b),top=Math.min(s?s.top:b.y,b.y),haut=Math.max(V.dessus(j,b)+0.3*sp,top-6*sp,y0===undefined?-Infinity:y0+0.2*sp),asc=0.78*fs,des=0.24*fs,H=asc+des;
  for(const dur of [false,true])for(let yb=top-0.25*sp;yb-H>=haut-1e-6;yb-=0.25*sp){const ya=yb-H;if(occ.some(o=>o[1]>x0&&o[0]<x0+w&&o[3]>ya&&o[2]<yb))continue;if(V.libre(x0-0.1*sp,x0+w+0.1*sp,ya,yb,dur)){occ.push([x0,x0+w,ya,yb]);return yb-des}}
  const yb=top-0.25*sp;occ.push([x0,x0+w,yb-H,yb]);return yb-des};
-L.forEach(m=>{const c=this.COUL[m.c]||this.COUL.r,id=esc(m.id),S=this.segs(m,V).filter(inY);if(!S.length)return;
+L.forEach(m=>{if(m.t==='paroles')return;const c=this.COUL[m.c]||this.COUL.r,id=esc(m.id);
+if(m.t==='libre'){const b=(V.box(m.a)||[])[0];if(!b)return;const fs=1.9*sp,x=b.x+(m.dx||0)*sp,y=b.y+(m.dy||0)*sp+0.35*fs;if(y0!==undefined&&(y<y0||y-fs>y1))return;hf+='<text data-ann="'+id+'" x="'+f(x)+'" y="'+f(y)+'" font-size="'+f(fs)+'" font-weight="600" font-family="system-ui,sans-serif" fill="'+c+'" '+halo+'>'+esc(m.txt||'')+'</text>';return}
+const S=this.segs(m,V).filter(inY);if(!S.length)return;
 if(m.t==='entoure')S.forEach(s=>{const p=0.55*sp;hb+='<rect data-ann="'+id+'" x="'+f(s.x-p)+'" y="'+f(s.y-p)+'" width="'+f(s.x2-s.x+2*p)+'" height="'+f(s.y2-s.y+2*p)+'" rx="'+f(0.9*sp)+'" fill="none" stroke="'+c+'" stroke-width="'+f(0.17*sp)+'"/>'});
 else if(m.t==='souligne')S.forEach(s=>{const y=Math.max(s.y2,s.sb)+0.9*sp;hb+='<line data-ann="'+id+'" x1="'+f(s.x-0.2*sp)+'" x2="'+f(s.x2+0.2*sp)+'" y1="'+f(y)+'" y2="'+f(y)+'" stroke="'+c+'" stroke-width="'+f(0.24*sp)+'" stroke-linecap="round"/>'});
 else if(m.t==='surligne')S.forEach(s=>{const p=0.4*sp;hb+='<rect data-ann="'+id+'" x="'+f(s.x-p)+'" y="'+f(s.y-p)+'" width="'+f(s.x2-s.x+2*p)+'" height="'+f(s.y2-s.y+2*p)+'" rx="'+f(0.45*sp)+'" fill="'+c+'" fill-opacity="0.2"/>'});
@@ -1375,22 +1406,25 @@ else{const b=(V.box(m.a)||[]).filter(inY)[0];if(!b)return;const txt=m.txt||'';
  else if(m.t==='doigte'){const fs=2*sp,w=this.larg(txt,'bold 100px system-ui,sans-serif',fs),cx=(b.x+b.x2)/2,y=place(m.a,b,cx-w/2,w,fs);hf+='<text data-ann="'+id+'" x="'+f(cx)+'" y="'+f(y)+'" text-anchor="middle" font-size="'+f(fs)+'" font-weight="700" font-family="system-ui,sans-serif" fill="'+this.DOIGT+'" '+halo+'>'+esc(txt)+'</text>'}}});
 if(vise!=null){const col=this.COUL[cfg.annC]||this.COUL.r,S=typeof vise==='object'?this.segs(vise,V):(V.box(vise)||[]);
  S.filter(inY).forEach(b=>{const p=0.6*sp;hf+='<rect class="annots-vise" x="'+f(b.x-p)+'" y="'+f(b.y-p)+'" width="'+f(b.x2-b.x+2*p)+'" height="'+f(b.y2-b.y+2*p)+'" rx="'+f(0.6*sp)+'" fill="none" stroke="'+col+'" stroke-width="'+f(0.16*sp)+'" stroke-dasharray="'+f(0.5*sp)+' '+f(0.35*sp)+'"/>'})}
+if(this.libreP&&y0===undefined){const P=this.libreP,b=(V.box(P.j)||[])[0];if(b)hf+='<circle class="annots-vise" cx="'+f(b.x+P.dx*sp)+'" cy="'+f(b.y+P.dy*sp)+'" r="'+f(0.7*sp)+'" fill="none" stroke="'+(this.COUL[cfg.annC]||this.COUL.r)+'" stroke-width="'+f(0.16*sp)+'"/>'}
 back.innerHTML=hb;front.innerHTML=hf;const st=sv.querySelector('style');sv.insertBefore(back,st?st.nextSibling:sv.firstChild);const cv=sv.querySelector('rect.pcv');if(cv)sv.insertBefore(front,cv);else sv.appendChild(front)},
 vise(){return this.pending?this.pseudo(this.pending.a,this.pending.b):this.sel!==null?this.sel:null},
-drawMain(){if(!MZ.svg||!MZ.hp)return;if(MZ.id!==this.pid){this.pid=MZ.id;this.sel=null;this.pending=null;this.hideBar()}this.draw(this.vueMain(),this.vise())},
+drawMain(){if(!MZ.svg||!MZ.hp)return;if(MZ.id!==this.pid){this.pid=MZ.id;this.sel=null;this.pending=null;this.libreP=null;this.hideBar()}this.draw(this.vueMain(),this.vise())},
 drawPup(sv,y0,y1){if(!PUP.nhb||PUP.pdf||!MZ.data)return;this.draw(this.vuePup(sv,y0,y1),null)},
 refresh(){this.drawMain();if(PUP.on&&!PUP.pdf&&PUP.pgs&&PUP.B)PUP.pgs.forEach((p,k)=>{const B=PUP.B[k];if(B&&p&&p.tagName&&p.tagName.toLowerCase()==='svg')this.drawPup(p,B.y0,B.cy)});document.documentElement.classList.toggle('annots-cachees',cfg.annVis===false)},
 // les marques sous le doigt (sur la partition principale)
 hits(cx,cy){const sv=MZ.svg;if(!sv||!MZ.hp)return[];const ctm=sv.getScreenCTM();if(!ctm)return[];const pt=sv.createSVGPoint();pt.x=cx;pt.y=cy;const u=pt.matrixTransform(ctm.inverse()),sp=MZ.space||1,out=[];
 const dans=(x,y,x2,y2)=>u.x>=x&&u.x<=x2&&u.y>=y&&u.y<=y2;
-this.list().forEach(m=>{if(m.t==='texte'||m.t==='doigte'||m.t==='resp'){const el=sv.querySelector('g.annots [data-ann="'+CSS.escape(m.id)+'"]');if(!el)return;let b;try{b=el.getBBox()}catch(e){return}const p=0.5*sp;if(dans(b.x-p,b.y-p,b.x+b.width+p,b.y+b.height+p))out.push({m:m,devant:true});return}
+this.list().forEach(m=>{if(m.t==='paroles')return;if(m.t==='texte'||m.t==='doigte'||m.t==='resp'||m.t==='libre'){const el=sv.querySelector('g.annots [data-ann="'+CSS.escape(m.id)+'"]');if(!el)return;let b;try{b=el.getBBox()}catch(e){return}const p=0.5*sp;if(dans(b.x-p,b.y-p,b.x+b.width+p,b.y+b.height+p))out.push({m:m,devant:true});return}
 const S=this.segs(m,this.vueMain());if(S.some(s=>m.t==='souligne'?dans(s.x-0.4*sp,s.y,s.x2+0.4*sp,Math.max(s.y2,s.sb)+1.7*sp):dans(s.x-sp,s.y-sp,s.x2+sp,s.y2+sp)))out.push({m:m,devant:false})});return out},
 desc(m){const d=MZ.data,ma=d.mesures[d.notes[m.a][0]]+1,mb=d.mesures[d.notes[m.b][0]]+1;return this.NOMT[m.t]+(m.txt?' « '+m.txt+' »':'')+' · '+(ma===mb?'mesure '+ma:'mesures '+ma+' à '+mb)+(m.t==='doigte'?'':' · '+(this.NOMC[m.c]||'rouge'))},
 // le geste : « Annoter » allumé, toucher la première note puis la dernière (la même pour une seule note), puis choisir la marque
 click(e){if(!MZ.data)return;const H=this.hits(e.clientX,e.clientY);
+if(this.libreP){this.stop();return}
+if(this.sel===null&&!this.pending){const ly=this.sylAt(e.clientX,e.clientY);if(ly){this.bar('paroles',e.clientX,e.clientY,+ly.getAttribute('data-ln'));return}}
 if(this.sel===null){const dv=H.find(h=>h.devant);if(dv){this.pending=null;this.drawMain();this.bar('edit',e.clientX,e.clientY,dv.m.id);return}}
 const j=MZ.noteAt(e.clientX,e.clientY);
-if(j===null||j===undefined){if(this.sel===null&&H.length){this.pending=null;this.drawMain();this.bar('edit',e.clientX,e.clientY,H[0].m.id)}return}
+if(j===null||j===undefined){if(this.sel===null&&H.length){this.pending=null;this.drawMain();this.bar('edit',e.clientX,e.clientY,H[0].m.id)}else if(this.sel===null&&!this.pending)this.ecrireIci(e.clientX,e.clientY);return}
 if(this.sel===null){this.pending=null;this.sel=+j;this.drawMain();this.dire('Touche la dernière note du passage.','La même pour une seule note ; une note de l\'autre portée pour prendre les deux portées. Échap ou « Annoter » : abandonner.');if(H.length)this.bar('debut',e.clientX,e.clientY,null,H.map(h=>h.m));else this.hideBar();return}
 this.pending={a:this.sel,b:+j};this.sel=null;this.drawMain();this.dire('Choisis la marque.','Les notes en pointillé seront marquées.');this.bar('choix',e.clientX,e.clientY)},
 add(t,txt){const p=this.pending,d=MZ.data;if(!p||!d)return;let a=p.a,b=p.b;if(d.notes[b][0]<d.notes[a][0]){const x=a;a=b;b=x}
@@ -1401,10 +1435,10 @@ del(id){const L=this.list(),i=L.findIndex(m=>m.id===id);if(i<0)return;const m=L[
 couleur(id,c){const L=this.list().slice(),m=L.find(x=>x.id===id);if(!m)return;if(m.c!==c){this.undo.push({k:'coul',id:id,c:m.c,piece:MZ.id});m.c=c;this.setList(L);JRN.add('annotation',{quoi:'couleur changée',type:m.t,couleur:this.NOMC[c]})}this.hideBar();this.refresh();syncUI()},
 peutAnnuler(){return this.undo.some(u=>u.piece===MZ.id)},
 annuler(){let i=-1;for(let k=this.undo.length-1;k>=0;k--)if(this.undo[k].piece===MZ.id){i=k;break}if(i<0)return;const u=this.undo.splice(i,1)[0];let L=this.list().slice();
-if(u.k==='add')L=L.filter(m=>m.id!==u.id);else if(u.k==='del'){if(!L.some(m=>m.id===u.m.id))L.push(u.m)}else if(u.k==='coul'){const m=L.find(x=>x.id===u.id);if(m)m.c=u.c}
-this.setList(L);this.sel=null;this.pending=null;this.hideBar();this.refresh();syncUI();if(this.on)this.consigne();JRN.add('annotation',{quoi:'annulé',geste:u.k==='add'?'pose':u.k==='del'?'effacement':'couleur'})},
+if(u.k==='add')L=L.filter(m=>m.id!==u.id);else if(u.k==='lot')L=u.L.slice();else if(u.k==='del'){if(!L.some(m=>m.id===u.m.id))L.push(u.m)}else if(u.k==='coul'){const m=L.find(x=>x.id===u.id);if(m)m.c=u.c}
+this.setList(L);this.sel=null;this.pending=null;this.hideBar();this.refresh();syncUI();if(this.on)this.consigne();JRN.add('annotation',{quoi:'annulé',geste:u.k==='add'?'pose':u.k==='del'?'effacement':u.k==='lot'?'paroles ou texte changés':'couleur'})},
 toggle(){this.on=!this.on;this.stop();if(this.on&&cfg.annVis===false){cfg.annVis=true;save();this.refresh()}if(this.on)this.consigne();else this.rendre();syncUI();JRN.add('annotation',{quoi:this.on?'annoter allumé':'annoter éteint'})},
-stop(){const v=this.sel!==null||!!this.pending;this.sel=null;this.pending=null;this.hideBar();this.drawMain();if(this.on)this.consigne()},
+stop(){const v=this.sel!==null||!!this.pending;this.sel=null;this.pending=null;this.libreP=null;this.hideBar();this.drawMain();if(this.on)this.consigne()},
 hideBar(){const B=$('annBar');if(B)B.hidden=true},
 bar(kind,cx,cy,id,ici){const B=$('annBar'),C=this.COUL,cur=cfg.annC||'r';let h='';
 const pastille=k=>'<span style="display:inline-block;width:12px;height:12px;border-radius:6px;background:'+C[k]+';vertical-align:-1px"></span> ';
@@ -1416,15 +1450,27 @@ if(kind==='debut'){h='<div class="t">Une marque est déjà là</div><div>Touche 
 else if(kind==='choix')h='<div class="t">Quelle marque ?</div><div class="r"><button data-t="entoure" title="Un cadre arrondi autour des notes en pointillé, derrière elles : il ne cache rien.">Entourer</button><button data-t="souligne" title="Un trait sous les notes en pointillé.">Souligner</button><button data-t="surligne" title="Une bande claire derrière les notes en pointillé, comme un fluo : elle ne cache rien.">Surligner</button><button data-t="resp" title="Une respiration (une virgule) juste après la dernière note en pointillé : tu lèves les doigts là, comme le veut Dupré.">Respiration</button></div>'
  +'<div class="r">Texte : <input id="annTxt" maxlength="30" style="width:150px" placeholder="Récit, lent, respirer…" title="Quelques mots (30 lettres au plus), écrits au-dessus de la première note. Entrée ou « Poser » les écrit."><button data-t="texte" title="Écrit ce texte au-dessus de la première note.">Poser</button></div>'
  +'<div class="r">Doigté : '+[1,2,3,4,5].map(x=>'<button data-dg="'+x+'" title="Écrit le doigt '+x+' au-dessus de la première note, en orange, pour ne pas le confondre avec les doigtés gravés.">'+x+'</button>').join('')+'</div>'+coul('c')+'<div class="r">'+annul+'</div>';
-else{const m=this.list().find(x=>x.id===id);if(!m){this.hideBar();return}h='<div class="t">'+esc(this.desc(m))+'</div>'+(m.t==='doigte'?'':coul('cm',m.c))+'<div class="r"><button data-del="1" title="Efface cette marque. « Annuler », dans la barre, la fait revenir.">Effacer</button><button data-f="1" title="Ferme sans rien changer.">Fermer</button></div>'}
+else if(kind==='ecrire')h='<div class="t">Écrire ici</div><div class="r"><input id="annLib" maxlength="60" style="width:260px" placeholder="Prendre le Prestant, rit., attendre…" title="Ce que tu veux lire à cet endroit (60 lettres au plus). Entrée ou « Écrire » le pose là où tu as touché."><button data-lib="1" title="Écrit ce texte là où tu as touché (le rond), accroché à la note la plus proche : il suit la partition dans les 7 tons et au pupitre.">Écrire</button></div>'+coul('c')+'<div class="r">'+annul+'</div>';
+else if(kind==='paroles'){const T=this.ligne(id),val=T.map((x,i)=>x.v+(i<T.length-1?(x.tu?'-':' '):'')).join('');
+ h='<div class="t">Paroles de cette ligne</div><div class="r"><input id="annPar" style="width:100%;min-width:520px" value="'+esc(val)+'" title="Réécris les paroles de cette ligne : un mot par note ; un tiret coupe un mot sur deux notes. Entrée ou « Changer » les met sous les notes."></div>'
+ +'<div class="r"><span id="annParN" style="font-weight:600"></span><span style="color:#6b6a65">Un mot par note ; un tiret coupe un mot sur deux notes. Dans les 7 tons, et au pupitre.</span><span style="flex:1"></span><button id="annParOk" data-par="1" title="Met ces paroles sous les notes de cette ligne, dans les 7 tons et au pupitre, en bleu. « Annuler », dans la barre, les remet comme avant.">Changer</button>'
+ +(T.some(x=>x.v!==x.o)?'<button data-paro="1" title="Remet sur cette ligne les paroles d\'origine, en noir. « Annuler », dans la barre, remet tes changements.">Remettre les paroles d’origine</button>':'')+annul+'</div>'}
+else{const m=this.list().find(x=>x.id===id);if(!m){this.hideBar();return}h='<div class="t">'+esc(this.desc(m))+'</div>'+(m.t==='libre'?'<div class="r"><input id="annLibE" maxlength="60" style="width:260px" value="'+esc(m.txt||'')+'" title="Change ce texte ; Entrée ou « Changer » le garde, à la même place."><button data-libe="1" title="Garde le texte changé, à la même place.">Changer</button></div>':'')+(m.t==='doigte'?'':coul('cm',m.c))+'<div class="r"><button data-del="1" title="Efface cette marque. « Annuler », dans la barre, la fait revenir.">Effacer</button><button data-f="1" title="Ferme sans rien changer.">Fermer</button></div>'}
 // la barre : dans le coin de la partition opposé à la note touchée (elle ne couvre ni le passage choisi, ni la suite)
-B.innerHTML=h;B.hidden=false;const box=$('scoreBox').getBoundingClientRect();B.style.left='0px';B.style.top='0px';const pw=B.offsetWidth,ph=B.offsetHeight,vt=Math.max(0,-box.top),vb=Math.min(box.height,innerHeight-box.top);
+B.innerHTML=h;B.style.maxWidth=kind==='paroles'?'min(1200px, calc(100% - 16px))':'';B.hidden=false;const box=$('scoreBox').getBoundingClientRect();B.style.left='0px';B.style.top='0px';const pw=B.offsetWidth,ph=B.offsetHeight,vt=Math.max(0,-box.top),vb=Math.min(box.height,innerHeight-box.top);
 const x=cx-box.left<box.width/2?Math.max(6,box.width-pw-8):8,y=cy-box.top<(vt+vb)/2?Math.max(vt+6,vb-ph-8):vt+8;B.style.left=x+'px';B.style.top=y+'px';
+const T=kind==='paroles'?this.ligne(id):null,pi=$('annPar'),cnt=()=>{const n=this.coupe(pi.value).length,N=T.length,d=n-N,el=$('annParN');
+ el.textContent=d===0?n+' syllabes pour '+N+' notes : ça tombe juste.':d<0?'Il manque '+(-d)+' syllabe'+(-d>1?'s':'')+' : '+n+' pour '+N+' notes.':d+' syllabe'+(d>1?'s':'')+' en trop : '+n+' pour '+N+' notes.';el.style.color=d===0?'#1D7A4C':'#B4321F';$('annParOk').disabled=d!==0;return d===0};
+if(pi){cnt();pi.addEventListener('input',cnt);['keydown','keyup','keypress'].forEach(ev=>pi.addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&e.key==='Enter'){e.preventDefault();if(cnt())this.setParoles(id,this.coupe(pi.value))}if(ev==='keydown'&&e.key==='Escape')this.stop()}))}
+['annLib','annLibE'].forEach(n=>{const i=$(n);if(i)['keydown','keyup','keypress'].forEach(ev=>i.addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&e.key==='Enter'){e.preventDefault();const v=i.value.trim();if(v){if(n==='annLib')this.addLibre(v);else this.texteLibre(id,v)}}if(ev==='keydown'&&e.key==='Escape')this.stop()}))});
 const inp=$('annTxt');if(inp){['keydown','keyup','keypress'].forEach(ev=>inp.addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&e.key==='Enter'){e.preventDefault();const v=inp.value.trim();if(v)this.add('texte',v)}if(ev==='keydown'&&e.key==='Escape'){this.stop()}}))}
 B.querySelectorAll('button').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const s=b.dataset;
 if(s.x){this.stop();return}if(s.f){this.hideBar();return}if(s.del){this.del(id);return}if(s.cm){this.couleur(id,s.cm);return}
 if(s.ed){this.sel=null;this.pending=null;this.drawMain();this.bar('edit',cx,cy,s.ed);return}
 if(s.c){cfg.annC=s.c;save();B.querySelectorAll('button[data-c]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===s.c?'true':'false'));this.drawMain();return}
+if(s.lib){const v=(($('annLib')||{}).value||'').trim();if(!v){$('annLib').focus();return}this.addLibre(v);return}
+if(s.libe){const v=(($('annLibE')||{}).value||'').trim();if(!v){$('annLibE').focus();return}this.texteLibre(id,v);return}
+if(s.par){if(cnt())this.setParoles(id,this.coupe(pi.value));return}if(s.paro){this.setParoles(id,T.map(x=>x.o));return}
 if(s.dg){this.add('doigte',s.dg);return}if(s.t==='texte'){const v=(($('annTxt')||{}).value||'').trim();if(!v){$('annTxt').focus();return}this.add('texte',v);return}if(s.t)this.add(s.t)}))},
 // sauvegarde dans un fichier, et reprise d'un fichier (les marques reprises s'ajoutent ; une même marque n'est jamais en double)
 exporter(){const n=Object.values(this.all).reduce((a,L)=>a+L.length,0);if(!n){fb('','','Aucune annotation à sauvegarder pour l\'instant.','');return}
