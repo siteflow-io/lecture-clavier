@@ -373,7 +373,7 @@ body:not(.mz) #mzBar{display:none!important}
 <p>Le nom de la note que tu as jouée s'affiche en rouge, avec une phrase qui dit l'écart : combien de crans trop haut ou trop bas, ou la bonne note à la mauvaise octave. Après deux fautes, la bonne touche s'allume en orange sur le clavier.</p>
 <h3>Tes statistiques</h3>
 <p>Tout est enregistré dans ce navigateur, sur cet ordinateur : temps et fautes par note dans les exercices, par mesure dans chaque morceau. L'option « Insister sur mes notes lentes » fait revenir plus souvent tes notes lentes.</p>
-<p class="small" id="version">Version du 24/12/2026, 12 h 28.</p>
+<p class="small" id="version">Version du 24/12/2026, 12 h 56.</p>
 <div class="row" style="margin-top:12px"><span style="flex:1"></span><button id="helpClose" title="Ferme l'aide et revient à ce que tu faisais.">Fermer</button></div>
 </div></div>
 
@@ -2035,18 +2035,18 @@ const MS={LS:'lectureClavier.messe',on:false,edit:false,run:null,ici:null,
   // le déroulé, sur deux colonnes : ouverture et Parole ; eucharistie et envoi
   let k=0,prec=null;const html=l=>{const T=this.edit?'<span class="msTools"><button data-t="up" title="Monte cette ligne d’un cran.">↑</button><button data-t="dn" title="Descend cette ligne d’un cran.">↓</button><button data-t="ed" title="Modifie cette ligne : le moment, ce qui se passe (tu joues, c’est dit, orgue libre), la partition, les couplets, ce qui se dit juste avant.">✎</button><button data-t="del" title="Enlève cette ligne du déroulé de cette messe. « Annuler » la remet.">✕</button></span>':'';
    if(l.type==='D')return'<div class="msD" data-id="'+esc(l.id)+'"><span>·</span><span class="q">'+l.t+'</span>'+T+'</div>';
-   const r=l.r;if(l.suite&&prec&&!l.avPaul){l.av='la fin de « '+esc(prec)+' ».';l.det=l.det.replace('à la suite du chant précédent','à la suite de « '+prec+' »')}if(r.titre)prec=r.titre;
+   const r=l.r;if(l.suite&&prec&&!l.avPaul){l.av='la fin de « '+esc(prec)+' ».';l.det=l.det.replace('à la suite du chant précédent','à la suite de « '+prec+' »')}if(l.type==='J')prec=r.titre||l.cas||prec;
    const av=l.av?'<div class="av"><b>Juste avant :</b> '+l.av+'</div>':'';let ti,cls='',chip='',n='—',cc='';
    if(r.k==='morceau'||r.k==='pdf'){k++;ti=esc(r.titre)+(r.k==='pdf'?' <span class="pdfT">PDF</span>':'');n=k+' / '+N;cc=l.c!==undefined?esc(l.c):(this.detail(l.det)||'')}
    else if(r.k==='choisir'){k++;n=k+' / '+N;cls='ch';chip='à choisir';ti=this.ouBien(l,r.c);cc='Le programme dit « '+esc(l.cas)+' » : '+(r.c.length===2?'deux':r.c.length)+' partitions vont. Clique pour choisir ; la page retient ton choix.'}
    else if(r.k==='aucune'){k++;n=k+' / '+N;cls='ch';chip='à choisir';ti='« '+esc(l.cas)+' » au programme';cc='Je ne trouve pas cette partition dans tes morceaux ni dans tes PDF. Clique pour la choisir (ou « pas de partition »).'}
    else if(r.k==='libre'){cls='sans';ti='Orgue libre';cc=l.c!==undefined?esc(l.c):'Pas de partition : improvisation.'}
    else{cls='sans';ti=l.cas?'« '+esc(l.cas)+' » au programme':(l.ti?esc(l.ti):'Rien au programme');cc=l.c!==undefined?esc(l.c):esc(r.t||'Pas de partition : rien ne s’ouvre au pupitre, il passe au suivant.')}
-   return'<div class="msJ '+cls+(l.neuf?' neuf':'')+'" data-id="'+esc(l.id)+'" title="'+esc(this.edit?'Touche la ligne pour ajouter une ligne juste après elle.':(r.k==='choisir'||r.k==='aucune')?'Clique pour choisir la partition.':(r.k==='morceau'||r.k==='pdf')?'Clique pour ouvrir le pupitre ici (répétition) ; la suite s’enchaîne.':'Pas de partition : le pupitre passe cette ligne.')+'"><div class="h"><span class="mo">'+esc(l.mo)+'</span><span class="ti">'+ti+'</span>'+(chip?'<span class="chip">'+chip+'</span>':'')+'<span class="n">'+(l.neuf?'nouvelle ligne':n)+'</span></div>'+(cc?'<div class="c">'+cc+'</div>':'')+av+T+'</div>'};
-  const col=(L2)=>{let s='',sec=null;L2.forEach(l=>{if(l.sec!==sec){sec=l.sec;s+='<div class="msT">'+esc(sec)+'</div>'}s+=html(l);if(this.edit&&this.ici===l.id)s+='<div class="msAdd" data-apres="'+esc(l.id)+'" title="Ajoute une ligne juste ici. Pour l’ajouter ailleurs, touche d’abord la ligne après laquelle elle doit venir.">+ ajouter une ligne ici</div>'});return s};
+   return'<div class="msJ '+cls+(l.neuf&&this.edit?' neuf':'')+'" data-id="'+esc(l.id)+'" title="'+esc(this.edit?'Touche la ligne pour ajouter une ligne juste après elle.':(r.k==='choisir'||r.k==='aucune')?'Clique pour choisir la partition.':(r.k==='morceau'||r.k==='pdf')?'Clique pour ouvrir le pupitre ici (répétition) ; la suite s’enchaîne.':'Pas de partition : le pupitre passe cette ligne.')+'"><div class="h"><span class="mo">'+esc(l.mo)+'</span><span class="ti">'+ti+'</span>'+(chip?'<span class="chip">'+chip+'</span>':'')+'<span class="n">'+(l.neuf&&this.edit?'nouvelle ligne'+(n!=='—'?' · '+n:''):n)+'</span></div>'+(cc?'<div class="c">'+cc+'</div>':'')+av+T+'</div>'};
+  const col=(L2,tete)=>{let s=tete&&this.edit?'<div class="msAdd" data-apres="" title="Ajoute une ligne tout au début, avant le chant d’entrée (par exemple ce que tu joues pendant que l’assemblée arrive).">+ ajouter une ligne au début</div>':'',sec=null;L2.forEach(l=>{if(l.sec!==sec){sec=l.sec;s+='<div class="msT">'+esc(sec)+'</div>'}s+=html(l);if(this.edit&&this.ici===l.id)s+='<div class="msAdd" data-apres="'+esc(l.id)+'" title="Ajoute une ligne juste ici. Pour l’ajouter ailleurs, touche d’abord la ligne après laquelle elle doit venir.">+ ajouter une ligne ici</div>'});return s};
   if(this.edit&&!L.some(l=>l.id===this.ici))this.ici=L[0]&&L[0].id;
   const coupe=L.findIndex(l=>/eucharist|envoi/i.test(l.sec));const A=coupe<0?L:L.slice(0,coupe),Bc=coupe<0?[]:L.slice(coupe);
-  d.className=this.edit?'edit':'';d.innerHTML=head+'<div id="msBody"><div id="msCel">'+cel+'</div><div class="msCol">'+col(A)+'</div><div class="msCol">'+col(Bc)+'</div></div>';this.lier(c,L)},
+  d.className=this.edit?'edit':'';d.innerHTML=head+'<div id="msBody"><div id="msCel">'+cel+'</div><div class="msCol">'+col(A,1)+'</div><div class="msCol">'+col(Bc)+'</div></div>';this.lier(c,L)},
  ouBien(l,C){let T=C.map(x=>x.titre),pre='';const m=T.map(t=>/^(.*?)\s*\(([^()]+)\)\s*$/.exec(t));if(m.every(x=>x)&&m.every(x=>x[2]===m[0][2])){pre=m[0][2];T=m.map(x=>x[1])}
   const w=T.map(t=>t.split(' '));let i=0;while(w.every(x=>x.length>i+1&&x[i]===w[0][i]))i++;const deb=w[0].slice(0,i).join(' ');T=w.map((x,j)=>(j===0&&deb?deb+' ':'')+x.slice(i).join(' '));
   return(pre?esc(pre):esc(this.titreCas(l)))+' : '+T.map(esc).join(' ou ')+' ?'},
@@ -2056,7 +2056,7 @@ const MS={LS:'lectureClavier.messe',on:false,edit:false,run:null,ici:null,
   on('msEdit',()=>{this.edit=!this.edit;this.pop();this.dessine();JRN.add('messe',{quoi:this.edit?'modifier le déroulé':'fin des changements'})});on('msUndo',()=>this.annuler());
   on('msPassT',()=>{this.passe=!this.passe;this.dessine()});
   if(!c)return;d.querySelectorAll('.msC[data-cel]').forEach(e=>e.onclick=()=>{const o=this.lire();o.sel=e.dataset.cel;this.ecrire(o);this.pop();this.dessine()});
-  d.querySelectorAll('.msAdd').forEach(e=>e.onclick=ev=>{ev.stopPropagation();this.editer(c,null,e.dataset.apres,e)});
+  d.querySelectorAll('.msAdd').forEach(e=>e.onclick=ev=>{ev.stopPropagation();this.editer(c,null,e.dataset.apres||null,e)});
   d.querySelectorAll('[data-id]').forEach(e=>{const l=L.find(x=>x.id===e.dataset.id);if(!l)return;
    e.querySelectorAll('.msTools button').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const t=b.dataset.t;this.ici=l.id;
     if(t==='up'||t==='dn')this.op(c,{k:'move',id:l.id,d:t==='up'?-1:1},'messe',(t==='up'?'monté : ':'descendu : ')+this.nomLigne(l));else if(t==='del')this.op(c,{k:'del',id:l.id},'messe','enlevé : '+this.nomLigne(l));else this.editer(c,l,null,e)});
@@ -2070,7 +2070,7 @@ const MS={LS:'lectureClavier.messe',on:false,edit:false,run:null,ici:null,
   const E={mo:l?(l.type==='D'?'':l.mo):'',quoi:quoi,c:l?(l.type==='D'?l.t.replace(/<[^>]+>/g,''):(l.c!==undefined?l.c:(l.r&&(l.r.k==='morceau'||l.r.k==='pdf')?this.detail(l.det):''))):'',av:l&&l.av?l.av.replace(/<[^>]+>/g,''):'',portee:'messe',res:l&&l.r&&(l.r.k==='morceau'||l.r.k==='pdf')?{k:l.r.k,id:l.r.id,titre:l.r.titre}:null};
   const d=document.createElement('div');d.id='msEd';document.body.appendChild(d);
   const S=(g,v,t,on)=>'<button data-g="'+g+'" data-v="'+v+'"'+(on?' class="on"':'')+'>'+t+'</button>';
-  const dessin=()=>{d.innerHTML='<b>'+(neuf?'Nouvelle ligne':'Modifier la ligne')+'</b> <span style="color:var(--muted);font-size:14px">— '+(neuf?'après « '+esc(this.nomLigne((x=>x?Object.assign(x,{r:this.res(x)}):{type:'D',t:'le début'})(this.lignes(c).find(x=>x.id===apres))))+' »':esc(this.nomLigne(l)))+'</span>'
+  const dessin=()=>{d.innerHTML='<b>'+(neuf?'Nouvelle ligne':'Modifier la ligne')+'</b> <span style="color:var(--muted);font-size:14px">— '+(neuf?(apres===null?'au début, avant tout le reste':'après « '+esc(this.nomLigne((x=>x?Object.assign(x,{r:this.res(x)}):{type:'D',t:'le début'})(this.lignes(c).find(x=>x.id===apres))))+' »'):esc(this.nomLigne(l)))+'</span>'
    +'<label>Moment</label><input id="msEdMo" value="'+esc(E.mo)+'" placeholder="par exemple : Encensement">'
    +'<label>Ce qui se passe</label><div class="seg">'+S('quoi','partition','Tu joues une partition',E.quoi==='partition')+S('quoi','libre','Orgue libre',E.quoi==='libre')+S('quoi','dit','C’est dit',E.quoi==='dit')+'</div>'
    +(E.quoi==='partition'?'<label>Partition</label><div class="seg"><span class="part">'+(E.res?esc(E.res.titre):'aucune choisie')+'</span><button id="msEdPart" title="Choisis la partition dans tes morceaux ou tes PDF.">Choisir…</button></div>':'')
@@ -2085,7 +2085,7 @@ const MS={LS:'lectureClavier.messe',on:false,edit:false,run:null,ici:null,
    document.getElementById('msEdNon').onclick=()=>this.pop();const sd=document.getElementById('msEdDel');if(sd)sd.onclick=()=>this.op(c,{k:'del',id:l.id},E.portee,'enlevé : '+this.nomLigne(l));
    document.getElementById('msEdOk').onclick=()=>{lit();const f=E.quoi==='dit'?{type:'D',t:esc(E.c||E.mo||'—')+(E.mo&&E.c?'':'')}:{type:'J',mo:E.mo||'—',quoi:E.quoi,c:E.c,av:esc(E.av||''),avPaul:1,res:E.quoi==='partition'?{k:E.res.k,id:E.res.id}:null,cas:l&&l.type==='J'?l.cas:''};
     if(E.quoi==='dit'&&E.mo)f.t=esc(E.mo)+(E.c?' — <i>'+esc(E.c)+'</i>':'');
-    if(neuf){const id='n'+Date.now().toString(36);const L0=this.lignes(c),sec=(L0.find(x=>x.id===apres)||L0[0]||{}).sec||'Ouverture';this.ici=id;this.op(c,{k:'add',apres:apres,ligne:Object.assign({id:id,sec:sec,neuf:1},f)},E.portee,'ligne ajoutée : '+(E.mo||E.c))}
+    if(neuf){const id='n'+Date.now().toString(36);const L0=this.lignes(c),sec=apres===null?'Avant la messe':((L0.find(x=>x.id===apres)||L0[0]||{}).sec||'Ouverture');this.ici=id;this.op(c,{k:'add',apres:apres,ligne:Object.assign({id:id,sec:sec,neuf:1},f)},E.portee,'ligne ajoutée : '+(E.mo||E.c))}
     else this.op(c,{k:'edit',id:l.id,f:f},E.portee,'ligne changée : '+(E.mo||E.c||this.nomLigne(l)))};
    this.poser(d,ancre)};
   dessin()},
