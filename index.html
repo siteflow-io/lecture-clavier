@@ -259,8 +259,8 @@ body:not(.mz) #mzBar{display:none!important}
 
 <div class="ligne">
 <select id="mzSel" style="max-width:210px" title="Choisit le morceau à travailler. Tes réglages et tes statistiques sont gardés pour chaque morceau."></select>
-<button id="mzAdd" title="Ajoute un morceau qui a été préparé pour cette page (fichier .morceau.json). Il reste ensuite dans ce navigateur.">Ajouter un morceau</button>
-<input id="mzFile" type="file" accept=".json,application/json" hidden>
+<button id="mzAdd" title="Ajoute des morceaux préparés pour cette page (fichiers .morceau.json). Tu peux en choisir plusieurs d'un coup : sélectionne-les tous dans la fenêtre (Ctrl+A, ou un appui long puis les autres sur la tablette). Un morceau du même nom est remplacé ; tes annotations et tes changements restent. Ils restent ensuite dans ce navigateur.">Ajouter un morceau</button>
+<input id="mzFile" type="file" accept=".json,application/json" multiple hidden>
 <span class="sep"></span>
 <label class="lab" title="Le passage que tu travailles : de cette mesure à celle-là. S'il ne va pas jusqu'au bout du morceau, il tourne en boucle.">Mesures <input id="mzDe" type="number" min="1" step="1" title="Première mesure du passage que tu travailles."> à <input id="mzA" type="number" min="1" step="1" title="Dernière mesure du passage que tu travailles."></label>
 <span class="sep"></span>
@@ -373,7 +373,7 @@ body:not(.mz) #mzBar{display:none!important}
 <p>Le nom de la note que tu as jouée s'affiche en rouge, avec une phrase qui dit l'écart : combien de crans trop haut ou trop bas, ou la bonne note à la mauvaise octave. Après deux fautes, la bonne touche s'allume en orange sur le clavier.</p>
 <h3>Tes statistiques</h3>
 <p>Tout est enregistré dans ce navigateur, sur cet ordinateur : temps et fautes par note dans les exercices, par mesure dans chaque morceau. L'option « Insister sur mes notes lentes » fait revenir plus souvent tes notes lentes.</p>
-<p class="small" id="version">Version du 24/12/2026, 14 h 14.</p>
+<p class="small" id="version">Version du 24/12/2026, 14 h 52.</p>
 <div class="row" style="margin-top:12px"><span style="flex:1"></span><button id="helpClose" title="Ferme l'aide et revient à ce que tu faisais.">Fermer</button></div>
 </div></div>
 
@@ -1836,12 +1836,12 @@ if(!U.some(j=>d.notes[j][1]===m))return;clearTimeout(this.timer);this.timer=null
 recMes(ms,dt,e){const s=this.st.stats[ms]||(this.st.stats[ms]={n:0,e:0,t:0});s.n++;if(e)s.e++;s.t+=Math.min(dt,10000);this.saveSt()},
 weakList(){const st=this.st;if(!st)return[];return Object.keys(st.stats).map(k=>{const s=st.stats[k];return{m:+k,s:s,sc:s.t/s.n+2000*s.e/s.n}}).filter(x=>x.s.n>=3).sort((a,b)=>b.sc-a.sc).slice(0,8)},
 work(ms){this.st.de=ms+1;this.st.a=ms+1;this.saveSt();this.renderControls();this.restart()},
-async add(file){$('mzMsg').textContent='';let o;try{o=JSON.parse(await file.text())}catch(e){o=null}
-if(!o||o.v!==1||!o.titre||!Array.isArray(o.notes)||!o.svg||!Array.isArray(o.parties)){$('mzMsg').textContent='Ce fichier n\'est pas un morceau qui a été préparé pour cette page.';return}
-o.id='ajout-'+slug(o.titre+'-'+o.compositeur);if(window.TON)TON.cache={};try{await IDB.put(o)}catch(e){$('mzMsg').textContent='Impossible d\'enregistrer ce morceau dans ce navigateur.';return}
+async add(file,un=true){if(un)$('mzMsg').textContent='';let o;try{o=JSON.parse(await file.text())}catch(e){o=null}
+if(!o||o.v!==1||!o.titre||!Array.isArray(o.notes)||!o.svg||!Array.isArray(o.parties)){if(un)$('mzMsg').textContent='Ce fichier n\'est pas un morceau qui a été préparé pour cette page.';return null}
+o.id='ajout-'+slug(o.titre+'-'+o.compositeur);if(window.TON)TON.cache={};try{await IDB.put(o)}catch(e){if(un)$('mzMsg').textContent='Impossible d\'enregistrer ce morceau dans ce navigateur.';return null}
 // un fichier qui propose sa registration la remet en place quand on l'ajoute (ou le réajoute)
 if(o.registration){try{const k=LSM+o.id,st=JSON.parse(localStorage.getItem(k)||'null');if(st&&st.reg){delete st.reg;lsPut(k,JSON.stringify(st));JRN.add('jeux',{quoi:'registration du fichier remise',morceau:o.titre})}}catch(e){}}
-if(BC)BC.postMessage('morceaux');await this.refreshList();this.open(o.id)}};
+if(BC)BC.postMessage('morceaux');if(!un)return o;await this.refreshList();this.open(o.id);return o}};
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
 function renderWeak(){if(cfg.mode==='morceau'){renderWeakMz();return}
@@ -1875,7 +1875,11 @@ $('carte').addEventListener('change',e=>{cfg.carte=e.target.value;save();draw()}
 $('skip').addEventListener('click',skip);
 $('mzSel').addEventListener('change',e=>MZ.open(e.target.value));
 $('mzAdd').addEventListener('click',()=>$('mzFile').click());
-$('mzFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)MZ.add(f)});
+// plusieurs fichiers d'un coup (24/12 : « sinon je suis pas rendu, l'un après l'autre ») : tous rangés, puis le dernier ouvert ; la page dit combien, et lesquels n'ont pas pu l'être
+$('mzFile').addEventListener('change',async e=>{const F=[...e.target.files];e.target.value='';if(!F.length)return;if(F.length===1){MZ.add(F[0]);return}
+const bons=[],mauvais=[];let der=null;for(const f of F){const o=await MZ.add(f,false);if(o){bons.push(o.titre);der=o}else mauvais.push(f.name)}
+await MZ.refreshList();if(der)await MZ.open(der.id);JRN.add('morceau',{quoi:'ajout de plusieurs',ajoutes:bons.length,refuses:mauvais});
+$('mzMsg').textContent=bons.length+' morceau'+(bons.length>1?'x':'')+' ajouté'+(bons.length>1?'s':'')+'.'+(mauvais.length?' Pas ajouté'+(mauvais.length>1?'s':'')+' (ce ne sont pas des morceaux préparés pour cette page) : '+mauvais.join(', ')+'.':'')});
 const mes=()=>{const st=MZ.st;if(!st)return;const N=MZ.data.nmesures,de=parseInt($('mzDe').value,10),a=parseInt($('mzA').value,10);
 if(!(de>=1&&de<=N&&a>=1&&a<=N)){$('mzMsg').textContent='Les mesures vont de 1 à '+N+'.';return}if(de>a){$('mzMsg').textContent='La première mesure doit venir avant la dernière.';return}
 $('mzMsg').textContent='';st.de=de;st.a=a;MZ.saveSt();MZ.restart()};
