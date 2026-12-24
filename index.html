@@ -373,7 +373,7 @@ body:not(.mz) #mzBar{display:none!important}
 <p>Le nom de la note que tu as jouée s'affiche en rouge, avec une phrase qui dit l'écart : combien de crans trop haut ou trop bas, ou la bonne note à la mauvaise octave. Après deux fautes, la bonne touche s'allume en orange sur le clavier.</p>
 <h3>Tes statistiques</h3>
 <p>Tout est enregistré dans ce navigateur, sur cet ordinateur : temps et fautes par note dans les exercices, par mesure dans chaque morceau. L'option « Insister sur mes notes lentes » fait revenir plus souvent tes notes lentes.</p>
-<p class="small" id="version">Version du 24/12/2026, 15 h 48.</p>
+<p class="small" id="version">Version du 24/12/2026, 16 h 01.</p>
 <div class="row" style="margin-top:12px"><span style="flex:1"></span><button id="helpClose" title="Ferme l'aide et revient à ce que tu faisais.">Fermer</button></div>
 </div></div>
 
@@ -996,11 +996,16 @@ const cle=(q,bas)=>Math.round((q.x+q.x2)/2/(0.9*sp))+(bas?'b':'h')+Math.round(q.
 L.forEach(j=>{const n=d.notes[j];if(!n||this.cache(+j))return;const bas=cote(j);(this.nhb[j]||[]).forEach(q=>{if(q.y2<y0||q.y>y1)return;const k=cle(q,bas);(grp[k]=grp[k]||[]).push({q,bas,nom:nomTouche(n[6],n[7])})})});
 Object.keys(F).forEach(j=>{const n=d.notes[j];if(!F[j]||!n||M.ped(n[2]))return;const bas=cote(j);(this.nhb[j]||[]).forEach(q=>{const k=cle(q,bas);nd[k]=(nd[k]||0)+1})});
 const AC=this.accords(y0,y1),fs=1.0*sp,tous=[];for(const j in this.nhb)for(const q of this.nhb[j])if(q.y2>=y0&&q.y<=y1)tous.push(q);let t='';
-Object.entries(grp).forEach(([k,g])=>{const e=AC[k],bas=g[0].bas,xr=Math.max(...g.map(o=>o.q.x2),e&&isFinite(e.x2)?e.x2:-Infinity),cy=(Math.min(...g.map(o=>o.q.y))+Math.max(...g.map(o=>o.q.y2)))/2;
-const larg=Math.max(...g.map(o=>o.nom.length))*0.6*fs+0.3*sp,I=this.inkP||[],touche=(x0,x1,ya,yb)=>I.some(r=>r[0]<x1&&r[1]>x0&&r[2]<yb&&r[3]>ya);
-const libre=g.every(o=>{const c=(o.q.y+o.q.y2)/2;return !touche(xr+0.2*sp,xr+0.2*sp+larg,c-0.65*fs,c+0.3*fs)});
-if(libre){g.forEach(o=>{const y=(o.q.y+o.q.y2)/2+0.36*fs;t+='<text x="'+(xr+0.25*sp).toFixed(2)+'" y="'+y.toFixed(2)+'">'+esc(o.nom)+'</text>'})}
-else{const dg=(nd[k]||0)*1.3*sp,x=g.reduce((s,o)=>s+(o.q.x+o.q.x2)/2,0)/g.length,w=larg/2;g.sort((a,b)=>a.q.y-b.q.y);g.forEach((o,ii)=>{let y=bas?(e?e.bot:o.q.y2)+1.0*fs+dg+ii*1.1*fs:(e?e.top:o.q.y)-0.3*sp-dg-(g.length-1-ii)*1.1*fs;for(let n=0;n<5&&touche(x-w,x+w,y-0.8*fs,y+0.15*fs);n++)y+=bas?0.8*fs:-0.8*fs;t+='<text text-anchor="middle" x="'+x.toFixed(2)+'" y="'+y.toFixed(2)+'">'+esc(o.nom)+'</text>'})}});if(!t)return;
+// chaque nom à côté de SA tête de note (24/12 : « les noms se mettent n'importe où, on ne distingue plus quelle note c'est ») : à droite, sinon à gauche,
+// sinon juste au-dessus, sinon juste au-dessous — jamais sur une autre tête de note ni sur un autre nom ; le liseré blanc le garde lisible sur les lignes et les hampes
+const occ=[],sur=(a,b)=>a[0]<b[1]&&a[1]>b[0]&&a[2]<b[3]&&a[3]>b[2];
+Object.values(grp).forEach(g=>g.forEach(o=>{const q=o.q,w=o.nom.length*0.62*fs,c=(q.y+q.y2)/2,cx=(q.x+q.x2)/2,ga=0.15*sp,ya=q.y-0.25*sp,yb=q.y2+0.25*sp+0.75*fs;
+ const C=[[q.x2+ga,c+0.36*fs,'start',[q.x2+ga,q.x2+ga+w,c-0.5*fs,c+0.3*fs]],[q.x-ga,c+0.36*fs,'end',[q.x-ga-w,q.x-ga,c-0.5*fs,c+0.3*fs]],[cx,ya,'middle',[cx-w/2,cx+w/2,ya-0.75*fs,ya]],[cx,yb,'middle',[cx-w/2,cx+w/2,yb-0.75*fs,yb]]];
+ C.push([cx,ya-0.8*fs,'middle',[cx-w/2,cx+w/2,ya-1.55*fs,ya-0.8*fs]],[cx,yb+0.8*fs,'middle',[cx-w/2,cx+w/2,yb,yb+0.8*fs]]);
+ // aucune place libre : celle qui couvre le moins les autres têtes
+ const recouvre=r=>tous.reduce((s2,h)=>h===q?s2:s2+Math.max(0,Math.min(r[1],h.x2)-Math.max(r[0],h.x))*Math.max(0,Math.min(r[3],h.y2)-Math.max(r[2],h.y)),0)+occ.reduce((s2,z)=>s2+(sur(r,z)?1e3:0),0);
+ const ch=C.find(z=>recouvre(z[3])===0)||C.slice().sort((u,v)=>recouvre(u[3])-recouvre(v[3]))[0];occ.push(ch[3]);
+ t+='<text x="'+ch[0].toFixed(2)+'" y="'+ch[1].toFixed(2)+'"'+(ch[2]!=='start'?' text-anchor="'+ch[2]+'"':'')+'>'+esc(o.nom)+'</text>'}));if(!t)return;
 const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','pnoms');g.setAttribute('style','font:600 '+(1.0*sp).toFixed(3)+'px system-ui,-apple-system,"Segoe UI",sans-serif;text-anchor:start;fill:#0C447C;stroke:#ffffff;stroke-width:'+(0.3*sp).toFixed(3)+'px;paint-order:stroke;stroke-linejoin:round;pointer-events:none');g.innerHTML=t;
 const cv=sv.querySelector('rect.pcv');if(cv)sv.insertBefore(g,cv);else sv.appendChild(g)},
 // un toucher sur une note de la page : son nom s'affiche, ou se cache s'il était affiché ; ailleurs, rien (la page se tourne)
@@ -1011,7 +1016,11 @@ this.pgs.forEach((p,k)=>{const B=this.B[k];if(B)this.nomsP(p,B.y0,B.cy)});JRN.ad
 // la petite barre du pupitre pour la note touchée : son nom (affiché ou caché) et son doigté (1 à 5, ou effacé), le même que dans Morceau
 barreDoigt(j,cx,cy){const M=MZ;let P=$('pupDoigt');if(!P){P=document.createElement('div');P.id='pupDoigt';$('pup').appendChild(P)}const fi=M.mains.f[j],vu=(M.st.pupNoms||[]).includes(j);
 P.innerHTML='<button data-n="1" aria-pressed="'+vu+'" title="Affiche ou cache le nom de cette note.">'+esc(M.nameOf(j))+'</button>'+[1,2,3,4,5].map(x=>'<button data-f="'+x+'" aria-pressed="'+(fi===x)+'" title="Écrit le doigt '+x+' sur cette note (le même doigté qu\'en Morceau).">'+x+'</button>').join('')+'<button data-f="0" title="Efface ton doigté de cette note ; celui de l\'édition, s\'il y en a un, revient.">effacer</button>';
-P.hidden=false;const r=$('pup').getBoundingClientRect(),w=P.offsetWidth,h=P.offsetHeight;P.style.left=Math.max(4,Math.min(r.width-w-4,cx-r.left-w/2))+'px';P.style.top=Math.max(4,(cy-r.top>h+60)?cy-r.top-h-24:cy-r.top+24)+'px';
+P.hidden=false;const r=$('pup').getBoundingClientRect(),w=P.offsetWidth,h=P.offsetHeight;P.style.left=Math.max(4,Math.min(r.width-w-4,cx-r.left-w/2))+'px';
+// la barre hors de la ligne de la note touchée (24/12 : posée juste au-dessus du doigt, elle couvrait les notes voisines, et le toucher suivant tombait sur elle) :
+// au-dessus de la ligne s'il y a la place, sinon au-dessous ; sinon comme avant
+let y=null;try{const S=this.S&&this.S[this.sysOf[j]],m=this.cur&&this.cur.getScreenCTM();if(S&&m){const t=m.f+S.st0*m.d-r.top,bo=m.f+S.sb0*m.d-r.top;if(t-h-10>=4)y=t-h-10;else if(bo+10+h<=r.height-4)y=bo+10}}catch(e){}
+P.style.top=(y!==null?y:Math.max(4,(cy-r.top>h+60)?cy-r.top-h-24:cy-r.top+24))+'px';
 P.querySelectorAll('button').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();if(b.dataset.n){this.toucheNoteJ(j);this.barreDoigt(j,cx,cy);return}const v=+b.dataset.f;if(v)M.mains.f[j]=v;else if(M.data.doigtes&&M.data.doigtes[j])M.mains.f[j]=M.data.doigtes[j];else delete M.mains.f[j];M.saveMains();M.decorate();
 this.pgs.forEach((p,k)=>{const B=this.B[k];if(B){this.doigts(p,B.y0,B.cy);this.nomsP(p,B.y0,B.cy)}});JRN.add('pupitre',{quoi:v?'doigté posé':'doigté effacé',doigt:v||null,note:M.nameOf(j),mesure:M.data.mesures[M.data.notes[j][0]]+1});P.hidden=true}))},
 toucheNoteJ(j){const M=MZ,L=M.st.pupNoms=(M.st.pupNoms||[]).filter(x=>M.data.notes[x]);const i=L.indexOf(j);if(i<0)L.push(j);else L.splice(i,1);M.saveSt();this.pgs.forEach((p,k)=>{const B=this.B[k];if(B)this.nomsP(p,B.y0,B.cy)})},
@@ -2519,7 +2528,7 @@ $('pcEssai').addEventListener('click',()=>{if(!unAppui('pcEssai'))return;if(CAM.
 $('pcCal').addEventListener('click',()=>{if(!unAppui('pcCal'))return;if(CAM.essai)CAM.essaiStop(false);const mo=CAM.geste()==='moue';JRN.add('tête',{quoi:'étalonnage demandé',geste:CAM.geste()});if(CAM.on&&CAM.lib){if(mo&&CAM.calOf())CAM.mcalStart();else CAM.calStart()}else{if(mo&&CAM.calOf()){if(CAM.opt().calMoue)delete CAM.opt().calMoue[CAM.key()]}else delete CAM.opt().cal[CAM.key()];save();CAM.start(true)}});
 $('pcGeste').addEventListener('change',e=>CAM.setGeste(e.target.value));
 $('pcOnOff').addEventListener('click',()=>{if(!unAppui('pcOnOff'))return;if(CAM.on)CAM.stop(true);else CAM.start(true)});$('pcClose').addEventListener('click',()=>{$('pupCam').hidden=true});$('pupExit').addEventListener('click',e=>{e.stopPropagation();PUP.exit()});$('pupMain').addEventListener('click',e=>{e.stopPropagation();PUP.mainCycle()});$('pupDebut').addEventListener('click',e=>{e.stopPropagation();if(!PUP.on||!PUP.B.length)return;PUP.i=0;PUP.am=PUP.B[0].mes;PUP.show(true);JRN.add('pupitre',{quoi:'début'})});
-$('pup').addEventListener('pointerup',e=>{if(!PUP.on||e.target.closest('#pupBar')||e.target.closest('#pupCam')||e.target.closest('#pupDoigt')||e.button>0)return;if(PUP.barreFerme())return;if(PUP.toucheNote(e.clientX,e.clientY))return;PUP.turn(e.clientX>innerWidth/2?1:-1,'toucher')});$('pup').addEventListener('contextmenu',e=>e.preventDefault());
+$('pup').addEventListener('pointerup',e=>{if(!PUP.on||e.target.closest('#pupBar')||e.target.closest('#pupCam')||e.target.closest('#pupDoigt')||e.button>0)return;if(PUP.toucheNote(e.clientX,e.clientY))return;if(PUP.barreFerme())return;PUP.turn(e.clientX>innerWidth/2?1:-1,'toucher')});$('pup').addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('keydown',e=>{if(!PUP.on)return;const k=e.key,f=['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(k),b=['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(k);
 if(f||b){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)PUP.turn(f?1:-1,'touche '+(k===' '?'espace':k))}else if(k==='Escape'){e.preventDefault();PUP.exit()}},true);
 // sortir du plein écran : Échap (le pupitre se ferme) ; mais quand c'est Chrome qui en fait sortir pour demander la caméra, le pupitre reste
